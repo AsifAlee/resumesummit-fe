@@ -1,4 +1,4 @@
-import { formatJobDates, formatYears, htmlToText, location } from "./format";
+import { educationTitle, escapeHtml as esc, formatGrade, formatJobDates, formatYears, htmlToText, location } from "./format";
 
 const lastKey = (id) => `resumesummit.lastDownload.${id}`;
 
@@ -51,9 +51,6 @@ export function printSheet(paper, fileName) {
   style.remove();
 }
 
-const esc = (s) =>
-  s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-
 /**
  * Builds a Word-compatible (.doc, HTML-based) file from the resume data and
  * downloads it. Opens in Word, Pages and Google Docs as an editable document.
@@ -83,7 +80,7 @@ export function downloadWord(resume, fileName) {
     parts.push(h2("Education"));
     for (const e of d.education) {
       parts.push(
-        `<p style="margin:6pt 0 0"><b>${esc(e.degree)}</b>, ${esc(e.school)} <span style="color:#52625b">${esc(formatYears(e.startYear, e.endYear))}</span></p>`
+        `<p style="margin:6pt 0 0"><b>${esc(educationTitle(e))}</b>, ${esc([e.school, formatGrade(e)].filter(Boolean).join(", "))} <span style="color:#52625b">${esc(formatYears(e.startYear, e.endYear))}</span></p>`
       );
     }
   }

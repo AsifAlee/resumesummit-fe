@@ -15,7 +15,7 @@ function stepFromPath(pathname) {
 
 /** App bar + providers shared by every step of one resume. */
 export function ResumeShell({ id, children }) {
-  const { getResume } = useResumes();
+  const { getResume, replaced } = useResumes();
   const { pathname } = useLocation();
   const resume = getResume(id);
 
@@ -37,7 +37,8 @@ export function ResumeShell({ id, children }) {
 
   return (
     <CurrentResumeProvider resume={resume}>
-      <EditorProvider>
+      {/* key: start the forms again when the resume is swapped for a newer version */}
+      <EditorProvider key={`${id}-${replaced[id] ?? 0}`}>
         <div className="flex h-dvh flex-col overflow-hidden">
           <AppBar resumeId={id} step={stepFromPath(pathname)} />
           <div className="min-h-0 flex-1">{children}</div>

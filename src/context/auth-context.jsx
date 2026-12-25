@@ -102,6 +102,9 @@ export function AuthProvider({ children }) {
     persist(null);
   }, [persist, token]);
 
+  /** The server no longer accepts our token: ask for the password again. */
+  const expireSession = React.useCallback(() => persist(null), [persist]);
+
   const requestPasswordReset = React.useCallback(async () => {
     // TODO: no reset endpoint on the backend yet.
     throw new ApiError("Password reset isn’t available yet.", 501);
@@ -110,8 +113,8 @@ export function AuthProvider({ children }) {
   // `token` is the JWT for authenticated API calls; `ready` stays false until
   // the saved session has been read from the browser.
   const value = React.useMemo(
-    () => ({ user, token, ready, signIn, signUp, signInWithGoogle, signOut, requestPasswordReset }),
-    [user, token, ready, signIn, signUp, signInWithGoogle, signOut, requestPasswordReset]
+    () => ({ user, token, ready, signIn, signUp, signInWithGoogle, signOut, expireSession, requestPasswordReset }),
+    [user, token, ready, signIn, signUp, signInWithGoogle, signOut, expireSession, requestPasswordReset]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

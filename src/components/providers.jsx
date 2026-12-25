@@ -1,3 +1,4 @@
+import { ConflictDialog } from "@/components/editor/conflict-dialog";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AuthProvider } from "@/context/auth-context";
@@ -9,6 +10,7 @@ export function Providers({ children }) {
       <ResumesProvider>
         <TooltipProvider>
           {children}
+          <ConflictDialog />
           <Toaster position="top-center" theme="light" richColors={false} />
         </TooltipProvider>
       </ResumesProvider>

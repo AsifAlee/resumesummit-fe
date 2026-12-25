@@ -1,6 +1,6 @@
 /**
- * Tiny localStorage wrapper. Everything is kept in the browser until the
- * Node.js backend exists; swap these calls for API requests then.
+ * Tiny localStorage wrapper, for the session and for resume changes that
+ * haven't reached the server yet (see resume-sync.js).
  */
 export const storage = {
   get(key, fallback) {
@@ -47,5 +47,8 @@ function migrateLegacyKey(key) {
 export const STORAGE_KEYS = {
   user: "resumesummit.user",
   token: "resumesummit.token",
+  /** Resumes with changes the server doesn't have yet. */
   resumes: (userId) => `resumesummit.resumes.${userId}`,
+  /** Ids of resumes deleted here but not on the server yet. */
+  deleted: (userId) => `resumesummit.deleted.${userId}`,
 };

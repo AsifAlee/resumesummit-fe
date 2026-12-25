@@ -10,10 +10,13 @@ export const API_URL = (import.meta.env.VITE_API_URL ?? "http://localhost:5002/a
 export class ApiError extends Error {
   /** HTTP status, or 0 when the server couldn't be reached. */
   status;
-  constructor(message, status) {
+  /** The rest of the server's reply, when there was one. */
+  body;
+  constructor(message, status, body) {
     super(message);
     this.name = "ApiError";
     this.status = status;
+    this.body = body;
   }
 }
 
@@ -38,7 +41,7 @@ export async function api(
 
   const json = (await res.json().catch(() => null));
   if (!res.ok || !json) {
-    throw new ApiError(json?.message ?? "Something went wrong. Try again.", res.status);
+    throw new ApiError(json?.message ?? "Something went wrong. Try again.", res.status, json);
   }
   return json;
 }

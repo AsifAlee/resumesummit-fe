@@ -2,8 +2,10 @@ import { Loader2 } from "lucide-react";
 import { useLocation, useNavigate } from "react-router";
 import * as React from "react";
 
+import { Button } from "@/components/ui/button";
 import { useAuth } from "@/context/auth-context";
 import { useResumes } from "@/context/resumes-context";
+import { errorMessage } from "@/lib/api";
 
 function FullPageSpinner() {
   return (
@@ -11,6 +13,18 @@ function FullPageSpinner() {
       <Loader2 className="size-6 animate-spin text-pine" />
       <span className="sr-only">Loading</span>
     </div>
+  );
+}
+
+function LoadFailed({ error, onRetry }) {
+  return (
+    <main className="flex min-h-dvh flex-col items-center justify-center gap-4 px-6 text-center">
+      <h1 className="page-title text-ink">We can’t load your resumes</h1>
+      <p className="text-muted-ink">{errorMessage(error)}</p>
+      <Button className="mt-4" onClick={onRetry}>
+        Try again
+      </Button>
+    </main>
   );
 }
 
@@ -24,7 +38,7 @@ export function postAuthPath() {
 /** Screens that need a signed-in user. Sends everyone else to /sign-in. */
 export function RequireAuth({ children }) {
   const { user, ready } = useAuth();
-  const { ready: resumesReady } = useResumes();
+  const { ready: resumesReady, loadError, retryLoad } = useResumes();
   const navigate = useNavigate();
   const { pathname } = useLocation();
 
@@ -34,6 +48,7 @@ export function RequireAuth({ children }) {
     }
   }, [ready, user, navigate, pathname]);
 
+  if (ready && user && loadError) return <LoadFailed error={loadError} onRetry={retryLoad} />;
   if (!ready || !user || !resumesReady) return <FullPageSpinner />;
   return <>{children}</>;
 }

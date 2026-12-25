@@ -1,3 +1,5 @@
+import { OTHER_LEVEL } from "./constants";
+
 const MONTHS = [
   "Jan", "Feb", "Mar", "Apr", "May", "Jun",
   "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
@@ -36,6 +38,39 @@ export function formatYears(start, end) {
   return [start, end].filter(Boolean).join(" – ");
 }
 
+/** The name of an education entry: the degree as typed, or else its level. */
+export function educationTitle({ degree, level }) {
+  return degree?.trim() || (level && level !== OTHER_LEVEL ? level : "");
+}
+
+/** Entries saved before grading types existed have no `gradeType`, only a GPA. */
+export function gradeTypeOf({ gradeType, gpa }) {
+  return gradeType ?? (gpa ? "gpa" : "");
+}
+
+/** "GPA 3.6/4.0", "985/1100 marks", "85%", "Grade A+". Empty when there is no grade. */
+export function formatGrade(entry) {
+  const score = entry.gpa?.trim();
+  if (!score) return "";
+  const outOf = entry.totalGpa ? `${score}/${entry.totalGpa}` : score;
+  switch (gradeTypeOf(entry)) {
+    case "gpa":
+      return `GPA ${outOf}`;
+    case "cgpa":
+      return `CGPA ${outOf}`;
+    case "marks":
+      return `${outOf} marks`;
+    case "percentage":
+      return `${score}%`;
+    case "grade":
+      return `Grade ${score}`;
+    case "division":
+      return score;
+    default:
+      return "";
+  }
+}
+
 export function location(p) {
   return [p.city, p.country].filter(Boolean).join(", ");
 }
@@ -49,6 +84,11 @@ export function initials(name) {
       .map((w) => w[0]?.toUpperCase())
       .join("") || "?"
   );
+}
+
+/** Make plain text safe to put inside HTML. */
+export function escapeHtml(s) {
+  return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
 
 /** Strip tags so we can tell whether rich text has any words in it. */

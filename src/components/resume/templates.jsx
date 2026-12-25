@@ -1,8 +1,9 @@
 import { Globe, Mail, MapPin, Phone, UserRound } from "lucide-react";
 import * as React from "react";
 
+import { isCertificatesSection } from "@/lib/certificates";
 import { LANGUAGE_LEVELS } from "@/lib/constants";
-import { formatJobDates, formatYears } from "@/lib/format";
+import { educationTitle, formatGrade, formatJobDates, formatYears } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 import { has, languageLine } from "./sheet-model";
@@ -126,10 +127,10 @@ function MarginTemplate({ m }) {
             {m.education.value.map((e) => (
               <Mark as="div" keep prefix={`education.${e.id}.`} key={e.id} className="flex flex-col gap-px">
                 <div className="flex items-start justify-between gap-3">
-                  <p className="text-[10.2px] font-semibold">{e.degree}</p>
+                  <p className="text-[10.2px] font-semibold">{educationTitle(e)}</p>
                   <p className="shrink-0 text-[9.1px] text-muted-ink">{formatYears(e.startYear, e.endYear)}</p>
                 </div>
-                <p className="text-[9.6px] text-muted-ink">{e.school}</p>
+                <p className="text-[9.6px] text-muted-ink">{[e.school, formatGrade(e)].filter(Boolean).join(", ")}</p>
               </Mark>
             ))}
           </div>
@@ -218,7 +219,7 @@ function QuartoTemplate({ m }) {
         <div className="flex flex-col gap-1.5">
           {m.education.value.map((e) => (
             <Mark as="div" keep prefix={`education.${e.id}.`} key={e.id} className="flex items-baseline justify-between gap-3 text-[9.6px]">
-              <p><span className="font-semibold">{e.degree}</span>, {e.school}</p>
+              <p><span className="font-semibold">{educationTitle(e)}</span>, {[e.school, formatGrade(e)].filter(Boolean).join(", ")}</p>
               <p className="shrink-0 text-[9px] text-muted-ink italic">{formatYears(e.startYear, e.endYear)}</p>
             </Mark>
           ))}
@@ -316,9 +317,9 @@ function MainSections({ m, summary = true, headingClass }) {
         <div className="flex flex-col gap-2 leading-[1.48]">
           {m.education.value.map((e) => (
             <Mark as="div" keep prefix={`education.${e.id}.`} key={e.id}>
-              <p className="text-[10px] font-semibold">{e.degree}</p>
+              <p className="text-[10px] font-semibold">{educationTitle(e)}</p>
               <p className="text-[9px] text-muted-ink">
-                {[e.school, formatYears(e.startYear, e.endYear)].filter(Boolean).join(", ")}
+                {[e.school, formatYears(e.startYear, e.endYear), formatGrade(e)].filter(Boolean).join(", ")}
               </p>
             </Mark>
           ))}
@@ -456,8 +457,9 @@ function PlainTemplate({ m }) {
         <PlainHeading>Education</PlainHeading>
         {m.education.value.map((e) => (
           <Mark as="p" prefix={`education.${e.id}.`} key={e.id} className="block">
-            <span className="font-bold">{e.degree}</span>, {e.school}
+            <span className="font-bold">{educationTitle(e)}</span>, {e.school}
             {e.startYear || e.endYear ? `, ${formatYears(e.startYear, e.endYear)}` : ""}
+            {formatGrade(e) ? `, ${formatGrade(e)}` : ""}
           </Mark>
         ))}
       </Faded>
@@ -587,8 +589,8 @@ function StandardTemplate({ m }) {
             {m.education.value.map((e) => (
               <Mark as="div" keep prefix={`education.${e.id}.`} key={e.id}>
                 <StandardEntryHead
-                  lead={e.school || e.degree}
-                  sub={e.school ? e.degree : null}
+                  lead={e.school || educationTitle(e)}
+                  sub={[e.school && educationTitle(e), formatGrade(e)].filter(Boolean).join(", ")}
                   dates={formatYears(e.startYear, e.endYear)}
                 />
               </Mark>
@@ -655,6 +657,42 @@ function FolioSkills({ skills }) {
   );
 }
 
+/** Two columns, set like the education entries: name and year, then the issuer. */
+function FolioCertificates({ section }) {
+  return (
+    <div data-keep className="grid grid-cols-2 gap-x-6 gap-y-[6px]">
+      {section.certificates.map((c, i) => (
+        <Mark as="div" keys={[`custom.${section.id}.${i}`]} key={c.id}>
+          <div className="flex items-baseline justify-between gap-3 font-bold">
+            <p className="min-w-0">{c.name}</p>
+            <p className="shrink-0">{c.year}</p>
+          </div>
+          {c.issuer && <p className="italic">{c.issuer}</p>}
+        </Mark>
+      ))}
+    </div>
+  );
+}
+
+/** Two columns, each language joined to its level by a dotted leader. */
+function FolioLanguages({ languages }) {
+  return (
+    <Mark as="div" keep keys={["languages"]} className="grid grid-cols-2 gap-x-6 gap-y-[2px]">
+      {languages.map((l) => (
+        <div key={l.id} className="flex items-baseline gap-[5px]">
+          <p className="min-w-0 font-bold">{l.name}</p>
+          {l.level && (
+            <>
+              <span aria-hidden className="min-w-3 flex-1 border-b border-dotted border-current opacity-40" />
+              <p className="shrink-0 italic">{l.level}</p>
+            </>
+          )}
+        </div>
+      ))}
+    </Mark>
+  );
+}
+
 // The `!`s are needed to beat the unlayered .sheet-rt rules in globals.css.
 function FolioTemplate({ m }) {
   const contact = [
@@ -664,9 +702,8 @@ function FolioTemplate({ m }) {
     { v: m.personal.website, keys: ["personal.website"], link: true },
   ].filter((c) => c.v.value);
   // Certificates are short, so they sit in two columns, right after education.
-  const isCertificates = (title) => /^certific/i.test(title.trim());
-  const certificates = m.custom.filter((c) => isCertificates(c.title));
-  const others = m.custom.filter((c) => !isCertificates(c.title));
+  const certificates = m.custom.filter(isCertificatesSection);
+  const others = m.custom.filter((c) => !isCertificatesSection(c));
 
   return (
     <div className="flex h-full flex-col gap-[13px] px-11 pt-9 font-sheet-calibri text-[9.6px] leading-[1.35] text-ink [&_.sheet-rt_strong]:font-bold! [&_.sheet-rt_ul]:gap-[2px]! [--bullet-indent:17px] [&_.sheet-rt_ul>li>p]:before:text-ink!">
@@ -720,10 +757,10 @@ function FolioTemplate({ m }) {
             {m.education.value.map((e) => (
               <Mark as="div" keep prefix={`education.${e.id}.`} key={e.id}>
                 <div className="flex items-baseline justify-between gap-3 font-bold">
-                  <p>{e.degree}</p>
+                  <p>{educationTitle(e)}</p>
                   <p className="shrink-0">{formatYears(e.startYear, e.endYear)}</p>
                 </div>
-                <p className="italic">{e.school}</p>
+                <p className="italic">{[e.school, formatGrade(e)].filter(Boolean).join(", ")}</p>
               </Mark>
             ))}
           </div>
@@ -732,7 +769,11 @@ function FolioTemplate({ m }) {
 
       {certificates.map((c) => (
         <FolioSection key={c.id} label={c.title}>
-          <RichHtml html={c.content} focusKey={`custom.${c.id}`} className="columns-2 gap-6 [&_li]:break-inside-avoid [&_p]:break-inside-avoid" />
+          {c.certificates ? (
+            <FolioCertificates section={c} />
+          ) : (
+            <RichHtml html={c.content} focusKey={`custom.${c.id}`} className="columns-2 gap-6 [&_li]:break-inside-avoid [&_p]:break-inside-avoid" />
+          )}
         </FolioSection>
       ))}
 
@@ -744,7 +785,7 @@ function FolioTemplate({ m }) {
 
       <Faded show={has(m.languages)} sample={m.languages.sample}>
         <FolioSection label="Languages">
-          <Mark as="p" keys={["languages"]}>{languageLine(m.languages.value)}</Mark>
+          <FolioLanguages languages={m.languages.value} />
         </FolioSection>
       </Faded>
 
@@ -852,7 +893,7 @@ function DocketTemplate({ m }) {
                   <p className="font-bold">{e.school}</p>
                   <p className="shrink-0">{formatYears(e.startYear, e.endYear)}</p>
                 </div>
-                <p>{e.degree}</p>
+                <p>{[educationTitle(e), formatGrade(e)].filter(Boolean).join(", ")}</p>
               </Mark>
             ))}
           </div>
@@ -1068,7 +1109,7 @@ function CameoTemplate({ m }) {
             <div className="flex flex-col gap-1.5">
               {m.education.value.map((e) => (
                 <Mark as="div" keep prefix={`education.${e.id}.`} key={e.id} className="flex items-baseline justify-between gap-3">
-                  <p><span className="font-semibold">{e.degree}</span>, {e.school}</p>
+                  <p><span className="font-semibold">{educationTitle(e)}</span>, {[e.school, formatGrade(e)].filter(Boolean).join(", ")}</p>
                   <p className="shrink-0 text-[9px] text-muted-ink">{formatYears(e.startYear, e.endYear)}</p>
                 </Mark>
               ))}

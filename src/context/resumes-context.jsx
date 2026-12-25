@@ -1,9 +1,10 @@
 import * as React from "react";
+import { toast } from "sonner";
 
 import { useAuth } from "@/context/auth-context";
 import { newId } from "@/lib/format";
+import { ResumeSync } from "@/lib/resume-sync";
 import { emptyResumeData } from "@/lib/sample";
-import { storage, STORAGE_KEYS } from "@/lib/storage";
 
 const ResumesContext = React.createContext(null);
 
@@ -14,45 +15,98 @@ const DEFAULT_DESIGN = {
 };
 
 export function ResumesProvider({ children }) {
-  const { user } = useAuth();
+  const { user, token, expireSession } = useAuth();
+  const userId = user?.id;
   const [resumes, setResumes] = React.useState([]);
   const [ready, setReady] = React.useState(false);
-  const [saveState, setSaveState] = React.useState("idle");
-  const saveTimer = React.useRef(null);
+  const [loadError, setLoadError] = React.useState(null);
+  const [attempt, setAttempt] = React.useState(0);
+  const [saveState, setSaveState] = React.useState("saved");
+  // Counts how often each resume was swapped for the server's version, so open
+  // forms know to start again from the new content.
+  const [replaced, setReplaced] = React.useState({});
+  // Resumes that were also changed somewhere else, waiting for the user's choice.
+  const [conflicts, setConflicts] = React.useState([]);
+  const latest = React.useRef([]);
+  const syncRef = React.useRef(null);
 
-  // Load this user's resumes.
+  const show = React.useCallback((next) => {
+    latest.current = next;
+    setResumes(next);
+  }, []);
+
+  // Load this user's resumes, and keep saving changes until they sign out.
   React.useEffect(() => {
-    /* eslint-disable react-hooks/set-state-in-effect -- syncing from localStorage */
-    if (!user) {
-      setResumes([]);
-      setReady(false);
-      return;
-    }
-    setResumes(storage.get(STORAGE_KEYS.resumes(user.id), []));
-    setReady(true);
-    /* eslint-enable react-hooks/set-state-in-effect */
-  }, [user]);
+    if (!userId || !token) return undefined;
+    const sync = new ResumeSync({
+      userId,
+      token,
+      onStatus: setSaveState,
+      onRejected: (err) => toast.error("We couldn’t save your resume", { id: "rejected", description: err.message }),
+      onSignedOut: () => {
+        toast("Please sign in again", { description: "Changes that aren’t saved yet are kept in this browser." });
+        expireSession();
+      },
+      onConflict: (resume) => setConflicts((prev) => [...prev, resume]),
+    });
+    syncRef.current = sync;
 
-  // Write changes through, and flash the "Saved" indicator.
-  const commit = React.useCallback(
-    (updater) => {
-      setResumes((prev) => {
-        const next = updater(prev);
-        if (user) storage.set(STORAGE_KEYS.resumes(user.id), next);
-        return next;
+    sync
+      .load()
+      .then((loaded) => {
+        if (sync.closed) return;
+        show(loaded);
+        setReady(true);
+      })
+      .catch((err) => {
+        if (sync.closed) return;
+        if (err.status === 401) expireSession();
+        else setLoadError(err);
       });
-      setSaveState("saving");
-      if (saveTimer.current) clearTimeout(saveTimer.current);
-      saveTimer.current = setTimeout(() => setSaveState("saved"), 450);
+
+    return () => {
+      sync.close();
+      syncRef.current = null;
+      show([]);
+      setReady(false);
+      setLoadError(null);
+      setConflicts([]);
+    };
+  }, [userId, token, attempt, expireSession, show]);
+
+  const retryLoad = React.useCallback(() => setAttempt((n) => n + 1), []);
+
+  const conflict = conflicts[0];
+  const resolveConflict = React.useCallback(
+    (keep) => {
+      const newer = conflict && syncRef.current?.resolve(conflict.id, keep);
+      if (newer) {
+        show(latest.current.map((r) => (r.id === newer.id ? newer : r)));
+        setReplaced((prev) => ({ ...prev, [newer.id]: (prev[newer.id] ?? 0) + 1 }));
+      }
+      setConflicts((prev) => prev.slice(1));
     },
-    [user]
+    [conflict, show]
   );
 
-  const touch = (r, patch) => ({
-    ...r,
-    ...patch,
-    updatedAt: new Date().toISOString(),
-  });
+  const add = React.useCallback(
+    (resume) => {
+      show([resume, ...latest.current]);
+      syncRef.current?.save(resume);
+    },
+    [show]
+  );
+
+  const change = React.useCallback(
+    (id, update) => {
+      const current = latest.current.find((r) => r.id === id);
+      if (!current) return;
+      const next = { ...current, ...update(current), updatedAt: new Date().toISOString() };
+      show(latest.current.map((r) => (r.id === id ? next : r)));
+      syncRef.current?.save(next);
+    },
+    [show]
+  );
 
   const getResume = React.useCallback(
     (id) => resumes.find((r) => r.id === id),
@@ -74,9 +128,9 @@ export function ResumesProvider({ children }) {
       data,
       design: { ...DEFAULT_DESIGN },
     };
-    commit((prev) => [resume, ...prev]);
+    add(resume);
     return resume;
-  }, [commit, user]);
+  }, [add, user]);
 
   const duplicateResume = React.useCallback(
     (id, name) => {
@@ -90,51 +144,49 @@ export function ResumesProvider({ children }) {
         createdAt: now,
         updatedAt: now,
       };
-      commit((prev) => [copy, ...prev]);
+      add(copy);
       return copy;
     },
-    [commit, resumes]
+    [add, resumes]
   );
 
   const deleteResume = React.useCallback(
-    (id) => commit((prev) => prev.filter((r) => r.id !== id)),
-    [commit]
+    (id) => {
+      show(latest.current.filter((r) => r.id !== id));
+      syncRef.current?.remove(id);
+    },
+    [show]
   );
 
-  const renameResume = React.useCallback(
-    (id, name) =>
-      commit((prev) => prev.map((r) => (r.id === id ? touch(r, { name }) : r))),
-    [commit]
-  );
+  const renameResume = React.useCallback((id, name) => change(id, () => ({ name })), [change]);
 
   const updateData = React.useCallback(
     (id, patch) =>
-      commit((prev) =>
-        prev.map((r) => {
-          if (r.id !== id) return r;
-          const data = { ...r.data, ...patch };
-          // Name an untitled resume after the job title once there is one.
-          const name =
-            r.name === "Untitled resume" && data.personal.title ? data.personal.title : r.name;
-          return touch(r, { data, name });
-        })
-      ),
-    [commit]
+      change(id, (r) => {
+        const data = { ...r.data, ...patch };
+        // Name an untitled resume after the job title once there is one.
+        const name =
+          r.name === "Untitled resume" && data.personal.title ? data.personal.title : r.name;
+        return { data, name };
+      }),
+    [change]
   );
 
   const updateDesign = React.useCallback(
-    (id, patch) =>
-      commit((prev) =>
-        prev.map((r) => (r.id === id ? touch(r, { design: { ...r.design, ...patch } }) : r))
-      ),
-    [commit]
+    (id, patch) => change(id, (r) => ({ design: { ...r.design, ...patch } })),
+    [change]
   );
 
   const value = React.useMemo(
     () => ({
       resumes,
       ready,
+      loadError,
+      retryLoad,
       saveState,
+      replaced,
+      conflict,
+      resolveConflict,
       getResume,
       createResume,
       duplicateResume,
@@ -143,7 +195,7 @@ export function ResumesProvider({ children }) {
       updateData,
       updateDesign,
     }),
-    [resumes, ready, saveState, getResume, createResume, duplicateResume, deleteResume, renameResume, updateData, updateDesign]
+    [resumes, ready, loadError, retryLoad, saveState, replaced, conflict, resolveConflict, getResume, createResume, duplicateResume, deleteResume, renameResume, updateData, updateDesign]
   );
 
   return <ResumesContext.Provider value={value}>{children}</ResumesContext.Provider>;

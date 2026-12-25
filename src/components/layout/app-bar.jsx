@@ -1,4 +1,4 @@
-import { Check, Loader2 } from "lucide-react";
+import { Check, CloudOff, Loader2 } from "lucide-react";
 
 import { Logo } from "@/components/brand/logo";
 import { useResumes } from "@/context/resumes-context";
@@ -32,6 +32,13 @@ function SaveIndicator() {
     return (
       <span className="flex items-center gap-1.5 text-sm text-muted-ink" aria-live="polite">
         <Loader2 className="size-4 animate-spin" /> Saving
+      </span>
+    );
+  }
+  if (saveState === "error") {
+    return (
+      <span className="flex items-center gap-1.5 text-sm text-destructive" aria-live="polite">
+        <CloudOff className="size-4" /> Not saved yet
       </span>
     );
   }

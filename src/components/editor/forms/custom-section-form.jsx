@@ -1,20 +1,26 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Trash2 } from "lucide-react";
-import { useNavigate } from "react-router";
+import * as React from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
-import { toast } from "sonner";
 
 import { Field, TextField } from "@/components/form/field";
-import { Button } from "@/components/ui/button";
 import { useCurrentResume } from "@/context/current-resume-context";
 import { useEditor } from "@/context/editor-context";
+import { isCertificatesSection } from "@/lib/certificates";
 import { customSectionSchema } from "@/lib/schemas";
 
+import { CustomSectionHeader } from "../custom-section-header";
 import { RichTextEditor } from "../rich-text-editor";
-import { SectionHeader } from "../section-header";
 import { useAutosave } from "../use-autosave";
+import { CertificatesForm } from "./certificates-form";
 
-export function CustomSectionForm({
+/** Certificates have fields of their own; every other added section is free text. */
+export function CustomSectionForm(props) {
+  // Decided once, so the form doesn't change while the section name is typed.
+  const [certificates] = React.useState(() => isCertificatesSection(props.section));
+  return certificates ? <CertificatesForm {...props} /> : <FreeTextForm {...props} />;
+}
+
+function FreeTextForm({
   section,
   formId,
   onValid,
@@ -22,7 +28,6 @@ export function CustomSectionForm({
 }) {
   const { resume, updateData } = useCurrentResume();
   const { setFocused } = useEditor();
-  const navigate = useNavigate();
   const form = useForm({
     resolver: zodResolver(customSectionSchema),
     defaultValues: { title: section.title, content: section.content },
@@ -36,26 +41,12 @@ export function CustomSectionForm({
     })
   );
 
-  const deleteSection = () => {
-    const before = resume.data.custom;
-    updateData({ custom: before.filter((c) => c.id !== section.id) });
-    navigate(`/resumes/${resume.id}/details/languages`);
-    toast("Section removed", {
-      description: section.title || "Untitled section",
-      action: { label: "Undo", onClick: () => updateData({ custom: before }) },
-    });
-  };
-
   return (
     <form id={formId} noValidate onSubmit={form.handleSubmit(onValid, onInvalid)} className="flex flex-col gap-6">
-      <SectionHeader
-        title={title || "New section"}
+      <CustomSectionHeader
+        section={section}
+        title={title}
         description="Anything that doesn’t fit elsewhere: projects, awards, volunteering."
-        action={
-          <Button type="button" variant="outline" onClick={deleteSection}>
-            <Trash2 /> Remove
-          </Button>
-        }
       />
       <TextField
         id="custom-title"

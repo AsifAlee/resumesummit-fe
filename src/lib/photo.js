@@ -1,4 +1,4 @@
-/** Side of the saved square, in px. Sharp in print, small enough for localStorage. */
+/** Side of the saved square, in px. Sharp in print, small enough to save with the resume. */
 const PHOTO_SIZE = 600;
 const MAX_FILE_BYTES = 15 * 1024 * 1024;
 

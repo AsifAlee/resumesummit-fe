@@ -49,17 +49,25 @@ export const SAMPLE_DATA = {
   education: [
     {
       id: "sample-e1",
+      level: "Bachelor’s degree",
       degree: "BSc Visual Communication Design",
       school: "Ravi College of Arts",
       startYear: "2014",
       endYear: "2018",
+      gradeType: "gpa",
+      gpa: "3.6",
+      totalGpa: "4.0",
     },
     {
       id: "sample-e2",
+      level: "Professional certificate",
       degree: "Certificate in Interaction Design",
       school: "Open Design School",
       startYear: "",
       endYear: "2019",
+      gradeType: "",
+      gpa: "",
+      totalGpa: "",
     },
   ],
   skills: [
