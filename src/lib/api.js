@@ -2,10 +2,10 @@
  * Small fetch wrapper for the Express backend.
  * Every backend response is JSON shaped like { success, message?, ...data }.
  */
-export const API_URL = (import.meta.env.VITE_API_URL ?? "http://localhost:5002/api").replace(
-  /\/$/,
-  ""
-);
+const BASE_URL = (import.meta.env.VITE_API_URL || "http://localhost:5002").trim().replace(/\/+$/, "");
+
+/** Every backend route is under /api, so add it when VITE_API_URL leaves it out. */
+export const API_URL = BASE_URL.endsWith("/api") ? BASE_URL : `${BASE_URL}/api`;
 
 export class ApiError extends Error {
   /** HTTP status, or 0 when the server couldn't be reached. */
