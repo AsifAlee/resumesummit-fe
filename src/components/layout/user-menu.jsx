@@ -1,4 +1,4 @@
-import { FileText, LogOut } from "lucide-react";
+import { FileText, LogIn, LogOut, UserPlus } from "lucide-react";
 import { useNavigate } from "react-router";
 import { toast } from "sonner";
 
@@ -32,22 +32,33 @@ export function UserMenu() {
         <DropdownMenuGroup>
           <DropdownMenuLabel className="flex flex-col gap-0.5 py-2">
             <span className="text-sm font-medium text-ink">{user.name}</span>
-            <span className="truncate text-xs font-normal text-muted-ink">{user.email}</span>
+            <span className="truncate text-xs font-normal text-muted-ink">{user.isGuest ? "Saved in this browser only" : user.email}</span>
           </DropdownMenuLabel>
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
         <DropdownMenuItem onClick={() => navigate("/resumes")}>
           <FileText /> My resumes
         </DropdownMenuItem>
-        <DropdownMenuItem
-          onClick={() => {
-            signOut();
-            toast("You’re signed out", { description: "See you next time." });
-            navigate("/sign-in", { replace: true });
-          }}
-        >
-          <LogOut /> Sign out
-        </DropdownMenuItem>
+        {user.isGuest ? (
+          <>
+            <DropdownMenuItem onClick={() => navigate("/sign-up")}>
+              <UserPlus /> Create an account
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => navigate("/sign-in")}>
+              <LogIn /> Sign in
+            </DropdownMenuItem>
+          </>
+        ) : (
+          <DropdownMenuItem
+            onClick={() => {
+              signOut();
+              toast("You’re signed out", { description: "See you next time." });
+              navigate("/sign-in", { replace: true });
+            }}
+          >
+            <LogOut /> Sign out
+          </DropdownMenuItem>
+        )}
       </DropdownMenuContent>
     </DropdownMenu>
   );

@@ -12,12 +12,15 @@ export const storage = {
       return fallback;
     }
   },
+  /** Returns whether the value was stored. */
   set(key, value) {
-    if (typeof window === "undefined") return;
+    if (typeof window === "undefined") return false;
     try {
       window.localStorage.setItem(key, JSON.stringify(value));
+      return true;
     } catch {
-      /* storage full or blocked: ignore */
+      /* storage full or blocked */
+      return false;
     }
   },
   remove(key) {
@@ -47,7 +50,7 @@ function migrateLegacyKey(key) {
 export const STORAGE_KEYS = {
   user: "resumesummit.user",
   token: "resumesummit.token",
-  /** Resumes with changes the server doesn't have yet. */
+  /** Resumes with changes the server doesn't have yet, or all of a guest's resumes. */
   resumes: (userId) => `resumesummit.resumes.${userId}`,
   /** Ids of resumes deleted here but not on the server yet. */
   deleted: (userId) => `resumesummit.deleted.${userId}`,

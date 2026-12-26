@@ -5,6 +5,9 @@ import { storage, STORAGE_KEYS } from "@/lib/storage";
 
 const AuthContext = React.createContext(null);
 
+/** Someone using the app without an account. They have no token. */
+const GUEST = { id: "guest", name: "Guest", email: "", isGuest: true };
+
 const toUser = (u) => ({ id: String(u.id), name: u.name, email: u.email });
 
 /**
@@ -22,6 +25,21 @@ function adoptLocalResumes(user) {
   }
 }
 
+/**
+ * Move resumes made as a guest to the account. They go on its list of unsaved
+ * resumes, which is sent to the server when the account's resumes load.
+ */
+function adoptGuestResumes(user) {
+  const guestKey = STORAGE_KEYS.resumes(GUEST.id);
+  const guestResumes = storage.get(guestKey, []);
+  if (!guestResumes.length) return;
+  const key = STORAGE_KEYS.resumes(user.id);
+  const ids = new Set(guestResumes.map((r) => r.id));
+  const others = storage.get(key, []).filter((r) => !ids.has(r.id));
+  // Only clear the guest's copy once the account has it.
+  if (storage.set(key, [...guestResumes, ...others])) storage.remove(guestKey);
+}
+
 export function AuthProvider({ children }) {
   const [user, setUser] = React.useState(null);
   const [token, setToken] = React.useState(null);
@@ -32,11 +50,11 @@ export function AuthProvider({ children }) {
     setToken(session?.token ?? null);
     if (session) {
       storage.set(STORAGE_KEYS.user, session.user);
-      storage.set(STORAGE_KEYS.token, session.token);
     } else {
       storage.remove(STORAGE_KEYS.user);
-      storage.remove(STORAGE_KEYS.token);
     }
+    if (session?.token) storage.set(STORAGE_KEYS.token, session.token);
+    else storage.remove(STORAGE_KEYS.token);
   }, []);
 
   // Restore the saved session, then check the token is still good.
@@ -44,6 +62,11 @@ export function AuthProvider({ children }) {
     /* eslint-disable react-hooks/set-state-in-effect -- syncing from localStorage */
     const savedToken = storage.get(STORAGE_KEYS.token, null);
     const savedUser = storage.get(STORAGE_KEYS.user, null);
+    if (savedUser?.isGuest) {
+      persist({ user: GUEST, token: null });
+      setReady(true);
+      return;
+    }
     if (!savedToken || !savedUser) {
       // A user saved by the old mock sign-in has no token: treat as signed out.
       persist(null);
@@ -74,6 +97,7 @@ export function AuthProvider({ children }) {
     (res) => {
       const u = toUser(res.user);
       adoptLocalResumes(u);
+      adoptGuestResumes(u);
       persist({ user: u, token: res.token });
       return u;
     },
@@ -91,6 +115,8 @@ export function AuthProvider({ children }) {
       startSession(await api("/auth/register", { body: { name, email, password } })),
     [startSession]
   );
+
+  const continueAsGuest = React.useCallback(() => persist({ user: GUEST, token: null }), [persist]);
 
   const signInWithGoogle = React.useCallback(async () => {
     throw new ApiError("Google sign-in isn’t available yet. Use your email and password.", 501);
@@ -110,11 +136,11 @@ export function AuthProvider({ children }) {
     throw new ApiError("Password reset isn’t available yet.", 501);
   }, []);
 
-  // `token` is the JWT for authenticated API calls; `ready` stays false until
+  // `token` is the JWT for authenticated API calls (null for a guest); `ready` stays false until
   // the saved session has been read from the browser.
   const value = React.useMemo(
-    () => ({ user, token, ready, signIn, signUp, signInWithGoogle, signOut, expireSession, requestPasswordReset }),
-    [user, token, ready, signIn, signUp, signInWithGoogle, signOut, expireSession, requestPasswordReset]
+    () => ({ user, token, ready, signIn, signUp, continueAsGuest, signInWithGoogle, signOut, expireSession, requestPasswordReset }),
+    [user, token, ready, signIn, signUp, continueAsGuest, signInWithGoogle, signOut, expireSession, requestPasswordReset]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

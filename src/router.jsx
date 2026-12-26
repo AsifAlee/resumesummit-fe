@@ -24,7 +24,7 @@ export const router = createBrowserRouter([
     ],
   },
   {
-    // Everything else needs a signed-in user.
+    // Everything else needs a signed-in user or a guest.
     element: <AppLayout />,
     children: [
       { path: "resumes", element: <ResumesPage /> },

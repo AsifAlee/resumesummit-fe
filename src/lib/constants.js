@@ -182,3 +182,9 @@ export const CUSTOM_SECTION_SUGGESTIONS = [
 /** A4 at 72dpi, the size the resume sheet is laid out at. */
 export const SHEET_WIDTH = 595;
 export const SHEET_HEIGHT = 842;
+
+/** Where visitors can send suggestions and questions. */
+export const CONTACT = {
+  email: "asifaly310@gmail.com",
+  whatsapp: "+923336746215",
+};

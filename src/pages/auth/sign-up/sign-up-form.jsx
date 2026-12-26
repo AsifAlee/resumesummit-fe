@@ -5,7 +5,8 @@ import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 
 import { AuthFrame } from "@/components/auth/auth-intro";
-import { GoogleButton } from "@/components/auth/google-button";
+// import { GoogleButton } from "@/components/auth/google-button";
+import { GuestButton } from "@/components/auth/guest-button";
 import { PasswordField } from "@/components/auth/password-input";
 import { TextField } from "@/components/form/field";
 import { Button } from "@/components/ui/button";
@@ -79,7 +80,8 @@ export function SignUpForm() {
             {isSubmitting && <Loader2 className="animate-spin" />}
             Create account
           </Button>
-          <GoogleButton disabled={isSubmitting} />
+          {/* <GoogleButton disabled={isSubmitting} /> */}
+          <GuestButton disabled={isSubmitting} />
         </div>
       </form>
     </AuthFrame>

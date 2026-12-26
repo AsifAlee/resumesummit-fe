@@ -7,8 +7,9 @@ import { toast } from "sonner";
 
 import { AuthFrame } from "@/components/auth/auth-intro";
 import { ForgotPasswordDialog } from "@/components/auth/forgot-password-dialog";
-import { GoogleButton } from "@/components/auth/google-button";
+// import { GoogleButton } from "@/components/auth/google-button";
 import { postAuthPath } from "@/components/auth/guards";
+import { GuestButton } from "@/components/auth/guest-button";
 import { PasswordField } from "@/components/auth/password-input";
 import { TextField } from "@/components/form/field";
 import { Button } from "@/components/ui/button";
@@ -78,7 +79,8 @@ export function SignInForm() {
             {isSubmitting && <Loader2 className="animate-spin" />}
             Sign in
           </Button>
-          <GoogleButton disabled={isSubmitting} />
+          {/* <GoogleButton disabled={isSubmitting} /> */}
+          <GuestButton disabled={isSubmitting} />
         </div>
       </form>
       <ForgotPasswordDialog

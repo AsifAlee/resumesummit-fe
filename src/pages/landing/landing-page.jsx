@@ -8,7 +8,7 @@ import { ScaledSheet } from "@/components/resume/resume-sheet";
 import { buttonVariants } from "@/components/ui/button";
 import { useAuth } from "@/context/auth-context";
 import { EditorProvider, useEditor } from "@/context/editor-context";
-import { ACCENTS, TEMPLATES } from "@/lib/constants";
+import { ACCENTS, CONTACT, TEMPLATES } from "@/lib/constants";
 import { SAMPLE_DATA } from "@/lib/sample";
 import { usePageTitle } from "@/lib/use-page-title";
 import { cn } from "@/lib/utils";
@@ -111,6 +111,28 @@ function SectionLink({ to, className, children }) {
   );
 }
 
+/** Start without an account. Shown only to visitors who aren't signed in or a guest yet. */
+function GuestLink({ className }) {
+  const { user, ready, continueAsGuest } = useAuth();
+  const navigate = useNavigate();
+  if (!ready || user) return null;
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        continueAsGuest();
+        navigate("/resumes");
+      }}
+      className={cn(
+        "rounded-sm font-medium underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50",
+        className
+      )}
+    >
+      Continue as guest
+    </button>
+  );
+}
+
 function SiteHeader({ signedIn, cta }) {
   const link = "rounded-sm underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50";
   return (
@@ -118,11 +140,12 @@ function SiteHeader({ signedIn, cta }) {
       <div className="mx-auto flex h-[72px] max-w-[1280px] items-center justify-between gap-6 px-5 sm:px-8">
         <Logo href="/" />
         <div className="flex items-center gap-7 text-base font-medium">
-          <nav aria-label="Page sections" className="hidden items-center gap-7 md:flex">
+          <nav aria-label="Page sections" className="hidden items-center gap-7 lg:flex">
             <SectionLink to="how-it-works" className={link}>How it works</SectionLink>
             <SectionLink to="templates" className={link}>Templates</SectionLink>
             <SectionLink to="features" className={link}>Features</SectionLink>
           </nav>
+          <GuestLink className="max-sm:hidden" />
           <Link to={signedIn ? cta.to : "/sign-in"} className={buttonVariants({ size: "md", className: "text-base" })}>
             {signedIn ? "My resumes" : "Sign in"}
           </Link>
@@ -203,13 +226,17 @@ function Hero({ cta }) {
               maxLength={140}
               {...field("achievement", ACHIEVEMENT_KEY)}
             />
-            <Link
-              to={cta.to}
-              state={{ name: draft.name.trim() }}
-              className={buttonVariants({ variant: "sign", className: "mt-1 w-fit pl-6" })}
-            >
-              {cta.label}
-            </Link>
+            <div className="mt-1 flex flex-wrap items-center gap-x-5 gap-y-3">
+              <Link
+                to={cta.to}
+                state={{ name: draft.name.trim() }}
+                className={buttonVariants({ variant: "sign", className: "w-fit pl-6" })}
+              >
+                {cta.label}
+              </Link>
+              {/* The header has no room for this on phones. */}
+              <GuestLink className="py-2 text-pine sm:hidden" />
+            </div>
           </div>
         </div>
 
@@ -343,10 +370,27 @@ function ClosingCta({ cta }) {
 }
 
 function SiteFooter() {
+  const link = "rounded-sm font-medium underline underline-offset-4 outline-none hover:no-underline focus-visible:ring-3 focus-visible:ring-white/60";
   return (
     <footer className="bg-pine text-on-pine">
       <div className="mx-auto flex max-w-[1280px] flex-col items-start justify-between gap-4 px-5 py-8 text-[15px] sm:flex-row sm:items-center sm:px-8">
         <Logo href="/" className="[&_img]:brightness-0 [&_img]:invert" />
+        <div className="flex flex-col gap-1.5 sm:items-center">
+          <p className="text-white/85">Suggestions or questions? Get in touch.</p>
+          <p className="flex flex-wrap gap-x-5 gap-y-1.5">
+            <a href={`mailto:${CONTACT.email}`} className={link}>
+              {CONTACT.email}
+            </a>
+            <a
+              href={`https://wa.me/${CONTACT.whatsapp.replace(/\D/g, "")}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={link}
+            >
+              WhatsApp {CONTACT.whatsapp}
+            </a>
+          </p>
+        </div>
         <p className="text-white/85">© {new Date().getFullYear()} ResumeSummit</p>
       </div>
     </footer>

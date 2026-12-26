@@ -3,6 +3,7 @@ import { toast } from "sonner";
 
 import { useAuth } from "@/context/auth-context";
 import { newId } from "@/lib/format";
+import { LocalResumes } from "@/lib/local-resumes";
 import { ResumeSync } from "@/lib/resume-sync";
 import { emptyResumeData } from "@/lib/sample";
 
@@ -17,6 +18,7 @@ const DEFAULT_DESIGN = {
 export function ResumesProvider({ children }) {
   const { user, token, expireSession } = useAuth();
   const userId = user?.id;
+  const isGuest = !!user?.isGuest;
   const [resumes, setResumes] = React.useState([]);
   const [ready, setReady] = React.useState(false);
   const [loadError, setLoadError] = React.useState(null);
@@ -37,8 +39,9 @@ export function ResumesProvider({ children }) {
 
   // Load this user's resumes, and keep saving changes until they sign out.
   React.useEffect(() => {
-    if (!userId || !token) return undefined;
-    const sync = new ResumeSync({
+    if (!userId || (!token && !isGuest)) return undefined;
+    const Store = isGuest ? LocalResumes : ResumeSync;
+    const sync = new Store({
       userId,
       token,
       onStatus: setSaveState,
@@ -72,7 +75,7 @@ export function ResumesProvider({ children }) {
       setLoadError(null);
       setConflicts([]);
     };
-  }, [userId, token, attempt, expireSession, show]);
+  }, [userId, isGuest, token, attempt, expireSession, show]);
 
   const retryLoad = React.useCallback(() => setAttempt((n) => n + 1), []);
 
@@ -116,7 +119,7 @@ export function ResumesProvider({ children }) {
   const createResume = React.useCallback(() => {
     const now = new Date().toISOString();
     const data = emptyResumeData();
-    if (user) {
+    if (user && !user.isGuest) {
       data.personal.fullName = user.name;
       data.personal.email = user.email;
     }

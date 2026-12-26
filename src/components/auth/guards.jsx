@@ -35,7 +35,7 @@ export function postAuthPath() {
   return next && next.startsWith("/") && !next.startsWith("//") ? next : "/resumes";
 }
 
-/** Screens that need a signed-in user. Sends everyone else to /sign-in. */
+/** Screens that need a signed-in user or a guest. Sends everyone else to /sign-in. */
 export function RequireAuth({ children }) {
   const { user, ready } = useAuth();
   const { ready: resumesReady, loadError, retryLoad } = useResumes();
@@ -53,15 +53,19 @@ export function RequireAuth({ children }) {
   return <>{children}</>;
 }
 
-/** Sign-in and sign-up: a signed-in user goes straight to their resumes. */
+/**
+ * Sign-in and sign-up: a signed-in user goes straight to their resumes. Someone
+ * using the app as a guest can still come here to get an account.
+ */
 export function GuestOnly({ children }) {
   const { user, ready } = useAuth();
+  const signedIn = !!user && !user.isGuest;
   const navigate = useNavigate();
 
   React.useEffect(() => {
-    if (ready && user) navigate(postAuthPath(), { replace: true });
-  }, [ready, user, navigate]);
+    if (ready && signedIn) navigate(postAuthPath(), { replace: true });
+  }, [ready, signedIn, navigate]);
 
-  if (!ready || user) return <FullPageSpinner />;
+  if (!ready || signedIn) return <FullPageSpinner />;
   return <>{children}</>;
 }
