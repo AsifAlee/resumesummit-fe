@@ -74,6 +74,8 @@ export function ResumeSheet({
 /**
  * Fits a ResumeSheet into whatever width its container has, keeping the
  * page's proportions. Shows the first page, or every page with `allPages`.
+ * Until the container is measured it only holds the space, so the sample resumes
+ * aren't in the home page's prerendered HTML.
  */
 export function ScaledSheet({
   className,
@@ -97,21 +99,28 @@ export function ScaledSheet({
   }, [maxScale]);
 
   return (
-    <div ref={ref} className={cn("flex w-full flex-col gap-5", className)}>
+    // Search engines shouldn't quote a resume's text as the page's own.
+    <div ref={ref} data-nosnippet="" className={cn("flex w-full flex-col gap-5", className)}>
       {Array.from({ length: allPages ? pageCount : 1 }, (_, i) => (
         <div
           key={i}
           className="relative mx-auto shrink-0"
-          style={{ width: SHEET_WIDTH * scale, height: SHEET_HEIGHT * scale, visibility: scale ? "visible" : "hidden" }}
+          style={
+            scale
+              ? { width: SHEET_WIDTH * scale, height: SHEET_HEIGHT * scale }
+              : { width: "100%", maxWidth: SHEET_WIDTH * maxScale, aspectRatio: `${SHEET_WIDTH} / ${SHEET_HEIGHT}` }
+          }
         >
-          <div className="absolute top-0 left-0 origin-top-left" style={{ transform: `scale(${scale})` }}>
-            <ResumeSheet
-              {...sheet}
-              className={sheetClassName}
-              page={i}
-              onPageCount={i === 0 && allPages ? setPageCount : undefined}
-            />
-          </div>
+          {scale > 0 && (
+            <div className="absolute top-0 left-0 origin-top-left" style={{ transform: `scale(${scale})` }}>
+              <ResumeSheet
+                {...sheet}
+                className={sheetClassName}
+                page={i}
+                onPageCount={i === 0 && allPages ? setPageCount : undefined}
+              />
+            </div>
+          )}
         </div>
       ))}
     </div>

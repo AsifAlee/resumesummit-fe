@@ -26,7 +26,7 @@ Only variables starting with `VITE_` reach the browser.
 
 ## Where things are
 
-- `src/main.jsx`: starts the app.
+- `src/main.jsx`: starts the app in the browser. `src/entry-server.jsx` renders it during the build.
 - `src/router.jsx`: every page and its address.
 - `src/pages/`: one folder per page; layouts hold the shared parts of a group of pages.
 - `src/components/`: shared components. `resume/templates.jsx` has the resume templates.
@@ -35,10 +35,12 @@ Only variables starting with `VITE_` reach the browser.
 - `src/fonts.js`: the fonts the app and templates use.
 - `public/`: the logo and icons, served as-is.
 
+## Search engines
+
+`npm run build` also runs `scripts/prerender.mjs`, which puts the home page's content into its HTML and writes the search tags, `robots.txt` and `sitemap.xml`. Titles and descriptions are in `src/lib/seo.js`. The picture shown when a link is shared is `public/og-image.png`.
+
+Canonical links, link previews and the sitemap need the site's address. On Vercel it's found automatically. Anywhere else, or to choose a different domain, set `SITE_URL` (for example `https://example.com`) when building.
+
 ## Deploying
 
-This is a single-page app: every address is handled by `index.html`. The host must send unknown paths to `index.html`, or opening a link like `/resumes` directly gives a 404. On Vercel, add a `vercel.json` with:
-
-```json
-{ "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }] }
-```
+Build with `npm run build`, not `vite build`, or the search pages are left out. Public pages have their own HTML file. Every other address must be answered with `app.html`, or opening a link like `/resumes` directly gives a 404. `vercel.json` does this on Vercel.

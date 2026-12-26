@@ -7,7 +7,7 @@ import { useAuth } from "@/context/auth-context";
 import { useResumes } from "@/context/resumes-context";
 import { errorMessage } from "@/lib/api";
 
-function FullPageSpinner() {
+export function FullPageSpinner() {
   return (
     <div className="flex min-h-dvh items-center justify-center" role="status">
       <Loader2 className="size-6 animate-spin text-pine" />

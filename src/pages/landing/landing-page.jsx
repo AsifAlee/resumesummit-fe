@@ -113,9 +113,9 @@ function SectionLink({ to, className, children }) {
 
 /** Start without an account. Shown only to visitors who aren't signed in or a guest yet. */
 function GuestLink({ className }) {
-  const { user, ready, continueAsGuest } = useAuth();
+  const { user, continueAsGuest } = useAuth();
   const navigate = useNavigate();
-  if (!ready || user) return null;
+  if (user) return null;
   return (
     <button
       type="button"
@@ -197,8 +197,8 @@ function Hero({ cta }) {
             Fill in the form. Watch the page take shape.
           </h1>
           <p className="mt-6 max-w-[34em] text-lg leading-relaxed">
-            Try it here. What you type appears on the page, set in one of {TEMPLATES.length} templates and ready to
-            download as a PDF or Word file.
+            ResumeSummit is a free resume builder. Try it here: what you type appears on the page, set in one
+            of {TEMPLATES.length} templates and ready to download as a PDF or Word file.
           </p>
 
           {/* On phones the page sits right above the form, so it's in view while typing. */}
@@ -391,7 +391,10 @@ function SiteFooter() {
             </a>
           </p>
         </div>
-        <p className="text-white/85">© {new Date().getFullYear()} ResumeSummit</p>
+        {/* The HTML is made at build time, so the year can differ after New Year. */}
+        <p className="text-white/85">
+          © <span suppressHydrationWarning>{new Date().getFullYear()}</span> ResumeSummit
+        </p>
       </div>
     </footer>
   );

@@ -1,45 +1,41 @@
-import { createBrowserRouter, Navigate } from "react-router";
+import { Navigate } from "react-router";
 
-import AppLayout from "@/pages/app/layout";
-import ResumesPage from "@/pages/app/resumes/page";
-import DetailsPage from "@/pages/app/resumes/resume/details/section/page";
-import DownloadPage from "@/pages/app/resumes/resume/download/page";
-import DownloadedPage from "@/pages/app/resumes/resume/downloaded/page";
-import ResumeLayout from "@/pages/app/resumes/resume/layout";
-import TemplatePage from "@/pages/app/resumes/resume/template/page";
-import AuthLayout from "@/pages/auth/layout";
+import { FullPageSpinner } from "@/components/auth/guards";
 import LandingPage from "@/pages/landing/landing-page";
-import SignInPage from "@/pages/auth/sign-in/page";
-import SignUpPage from "@/pages/auth/sign-up/page";
 
-export const router = createBrowserRouter([
+/** Load a page's code when it's first opened, so the home page stays light. */
+const page = (load) => async () => ({ Component: (await load()).default });
+
+export const routes = [
   // The public home page.
   { path: "/", element: <LandingPage /> },
   {
     // Sign-in and sign-up: a signed-in user goes straight to their resumes.
-    element: <AuthLayout />,
+    lazy: page(() => import("@/pages/auth/layout")),
+    HydrateFallback: FullPageSpinner,
     children: [
-      { path: "sign-in", element: <SignInPage /> },
-      { path: "sign-up", element: <SignUpPage /> },
+      { path: "sign-in", lazy: page(() => import("@/pages/auth/sign-in/page")) },
+      { path: "sign-up", lazy: page(() => import("@/pages/auth/sign-up/page")) },
     ],
   },
   {
     // Everything else needs a signed-in user or a guest.
-    element: <AppLayout />,
+    lazy: page(() => import("@/pages/app/layout")),
+    HydrateFallback: FullPageSpinner,
     children: [
-      { path: "resumes", element: <ResumesPage /> },
+      { path: "resumes", lazy: page(() => import("@/pages/app/resumes/page")) },
       {
         path: "resumes/:id",
-        element: <ResumeLayout />,
+        lazy: page(() => import("@/pages/app/resumes/resume/layout")),
         children: [
           { index: true, element: <Navigate to="details/personal" replace /> },
-          { path: "details/:section", element: <DetailsPage /> },
-          { path: "template", element: <TemplatePage /> },
-          { path: "download", element: <DownloadPage /> },
-          { path: "downloaded", element: <DownloadedPage /> },
+          { path: "details/:section", lazy: page(() => import("@/pages/app/resumes/resume/details/section/page")) },
+          { path: "template", lazy: page(() => import("@/pages/app/resumes/resume/template/page")) },
+          { path: "download", lazy: page(() => import("@/pages/app/resumes/resume/download/page")) },
+          { path: "downloaded", lazy: page(() => import("@/pages/app/resumes/resume/downloaded/page")) },
         ],
       },
     ],
   },
   { path: "*", element: <Navigate to="/" replace /> },
-]);
+];
