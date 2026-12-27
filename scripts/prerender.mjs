@@ -75,9 +75,9 @@ function publicPage(url, { title, description }, content) {
     if (url === "/") tags.push(structuredData());
   }
   let html = replaceOnce(template, /<title>.*?<\/title>/s, `<title>${esc(title)}</title>`);
-  html = replaceOnce(html, /<meta name="description"[^>]*>/, meta("name", "description", description));
+  html = replaceOnce(html, /<meta\s+name="description"[^>]*>/, meta("name", "description", description));
   html = replaceOnce(html, /<\/head>/, `  ${tags.join("\n    ")}\n  </head>`);
-  return replaceOnce(html, /<div id="root" class="contents"><\/div>/, `<div id="root" class="contents">${content}</div>`);
+  return replaceOnce(html, /<div\s+id="root"\s+class="contents"\s*>\s*<\/div>/, `<div id="root" class="contents">${content}</div>`);
 }
 
 function write(file, text) {
