@@ -1,4 +1,5 @@
 import { Analytics } from "@vercel/analytics/react";
+import { SpeedInsights } from "@vercel/speed-insights/react";
 import { StrictMode } from "react";
 
 import { Providers } from "@/components/providers";
@@ -9,6 +10,7 @@ export function App({ children }) {
     <StrictMode>
       <Providers>{children}</Providers>
       <Analytics />
+      <SpeedInsights />
     </StrictMode>
   );
 }
