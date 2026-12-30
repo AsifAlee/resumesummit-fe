@@ -1,10 +1,14 @@
 /**
  * Runs after the two Vite builds (see "build" in package.json). It turns the
- * built index.html into one file per public page with its own search tags, puts
- * the home page's content in the HTML, and writes robots.txt and sitemap.xml.
+ * built index.html into one file per public page with its own search tags and
+ * content, and writes robots.txt and sitemap.xml.
  *
- *   index.html, sign-in/index.html, sign-up/index.html   public pages
- *   app.html   every other address (see vercel.json); not for search engines
+ *   index.html, guides/index.html, sign-in/index.html, ...   public pages
+ *   app.html   the signed-in app, /resumes and below (see vercel.json)
+ *   404.html   every other address
+ *
+ * Only pages marked `ads` in src/lib/seo.js get the AdSense script. AdSense
+ * doesn't allow ads on forms, navigation, the app itself or error pages.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -14,7 +18,7 @@ import { loadEnv } from "vite";
 
 const dist = path.resolve(process.argv[2] ?? "dist");
 const bundle = path.resolve("node_modules/.prerender/entry-server.js");
-const { render, PUBLIC_PAGES, SITE_NAME } = await import(pathToFileURL(bundle).href);
+const { render, PUBLIC_PAGES, SITE_NAME, ADSENSE_CLIENT } = await import(pathToFileURL(bundle).href);
 
 // Vercel sets the second one itself, to the project's main domain.
 const env = loadEnv("production", process.cwd(), "");
@@ -26,6 +30,23 @@ if (!site) {
 
 const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const meta = (key, name, content) => `<meta ${key}="${name}" content="${esc(content)}" />`;
+
+const adScript = `<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ADSENSE_CLIENT}" crossorigin="anonymous"></script>`;
+const jsonLd = (data) => `<script type="application/ld+json">${JSON.stringify(data).replace(/</g, "\\u003c")}</script>`;
+
+function articleData(url, { heading, description, updated }) {
+  const publisher = { "@type": "Organization", name: SITE_NAME, url: `${site}/` };
+  return jsonLd({
+    "@context": "https://schema.org",
+    "@type": "Article",
+    headline: heading,
+    description,
+    dateModified: updated,
+    mainEntityOfPage: `${site}${url}`,
+    author: publisher,
+    publisher,
+  });
+}
 
 function structuredData() {
   const { description } = PUBLIC_PAGES["/"];
@@ -45,7 +66,7 @@ function structuredData() {
       },
     ],
   };
-  return `<script type="application/ld+json">${JSON.stringify(data).replace(/</g, "\\u003c")}</script>`;
+  return jsonLd(data);
 }
 
 function replaceOnce(html, find, value) {
@@ -55,9 +76,10 @@ function replaceOnce(html, find, value) {
 
 const template = fs.readFileSync(path.join(dist, "index.html"), "utf8");
 
-function publicPage(url, { title, description }, content) {
+function publicPage(url, page, content) {
+  const { title, description } = page;
   const tags = [
-    meta("property", "og:type", "website"),
+    meta("property", "og:type", page.article ? "article" : "website"),
     meta("property", "og:site_name", SITE_NAME),
     meta("property", "og:title", title),
     meta("property", "og:description", description),
@@ -73,11 +95,23 @@ function publicPage(url, { title, description }, content) {
       meta("property", "og:image:alt", "ResumeSummit, a free online resume builder")
     );
     if (url === "/") tags.push(structuredData());
+    if (page.article) tags.push(articleData(url, page));
   }
+  if (page.ads) tags.push(adScript);
   let html = replaceOnce(template, /<title>.*?<\/title>/s, `<title>${esc(title)}</title>`);
   html = replaceOnce(html, /<meta\s+name="description"[^>]*>/, meta("name", "description", description));
   html = replaceOnce(html, /<\/head>/, `  ${tags.join("\n    ")}\n  </head>`);
+  return withContent(html, content);
+}
+
+function withContent(html, content) {
   return replaceOnce(html, /<div\s+id="root"\s+class="contents"\s*>\s*<\/div>/, `<div id="root" class="contents">${content}</div>`);
+}
+
+async function renderPage(url) {
+  const content = await render(url);
+  if (!content.includes("<h1")) throw new Error(`prerender: ${url} came out empty`);
+  return content;
 }
 
 function write(file, text) {
@@ -86,19 +120,21 @@ function write(file, text) {
   fs.writeFileSync(target, text);
 }
 
-write("app.html", replaceOnce(template, /<\/head>/, `  ${meta("name", "robots", "noindex")}\n  </head>`));
+const privatePage = replaceOnce(template, /<\/head>/, `  ${meta("name", "robots", "noindex")}\n  </head>`);
+write("app.html", privatePage);
+write("404.html", withContent(privatePage, await renderPage("/404")));
 
 for (const [url, page] of Object.entries(PUBLIC_PAGES)) {
-  // The forms need the browser, so only the home page comes with its content.
-  const content = url === "/" ? await render(url) : "";
-  if (url === "/" && !content.includes("<h1")) throw new Error("prerender: the home page came out empty");
-  write(path.join(url, "index.html"), publicPage(url, page, content));
+  // The sign-in and sign-up forms need the browser, so they come without content.
+  write(path.join(url, "index.html"), publicPage(url, page, page.form ? "" : await renderPage(url)));
 }
 
 // Private pages aren't blocked here: crawlers have to open them to see "noindex".
 write("robots.txt", `User-agent: *\nAllow: /\n${site ? `\nSitemap: ${site}/sitemap.xml\n` : ""}`);
 if (site) {
-  const urls = Object.keys(PUBLIC_PAGES).map((url) => `  <url><loc>${site}${url}</loc></url>`);
+  const urls = Object.entries(PUBLIC_PAGES)
+    .filter(([, page]) => !page.form)
+    .map(([url, { updated }]) => `  <url><loc>${site}${url}</loc>${updated ? `<lastmod>${updated}</lastmod>` : ""}</url>`);
   write(
     "sitemap.xml",
     `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join("\n")}\n</urlset>\n`

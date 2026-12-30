@@ -1,17 +1,32 @@
 import { Navigate } from "react-router";
 
 import { FullPageSpinner } from "@/components/auth/guards";
+import { GUIDES } from "@/content/guides";
+import { leaveAdsBehind } from "@/lib/ads";
 import LandingPage from "@/pages/landing/landing-page";
+import NotFoundPage from "@/pages/not-found/page";
 
 /** Load a page's code when it's first opened, so the home page stays light. */
 const page = (load) => async () => ({ Component: (await load()).default });
 
+/** A public page of text. The build puts its content in the HTML. */
+const content = (path, load) => ({ path, lazy: page(load), HydrateFallback: FullPageSpinner });
+
+const guideBodies = import.meta.glob("./content/guides/*.jsx");
+
 export const routes = [
   // The public home page.
   { path: "/", element: <LandingPage /> },
+  content("guides", () => import("@/pages/guides/page")),
+  ...GUIDES.map(({ slug }) => content(`guides/${slug}`, guideBodies[`./content/guides/${slug}.jsx`])),
+  content("about", () => import("@/pages/info/about")),
+  content("contact", () => import("@/pages/info/contact")),
+  content("privacy", () => import("@/pages/info/privacy")),
+  content("terms", () => import("@/pages/info/terms")),
   {
     // Sign-in and sign-up: a signed-in user goes straight to their resumes.
     lazy: page(() => import("@/pages/auth/layout")),
+    loader: leaveAdsBehind,
     HydrateFallback: FullPageSpinner,
     children: [
       { path: "sign-in", lazy: page(() => import("@/pages/auth/sign-in/page")) },
@@ -19,8 +34,16 @@ export const routes = [
     ],
   },
   {
+    // From the link in the reset email. Works for someone who's signed in, too.
+    path: "reset-password",
+    lazy: page(() => import("@/pages/auth/reset-password/page")),
+    loader: leaveAdsBehind,
+    HydrateFallback: FullPageSpinner,
+  },
+  {
     // Everything else needs a signed-in user or a guest.
     lazy: page(() => import("@/pages/app/layout")),
+    loader: leaveAdsBehind,
     HydrateFallback: FullPageSpinner,
     children: [
       { path: "resumes", lazy: page(() => import("@/pages/app/resumes/page")) },
@@ -37,5 +60,5 @@ export const routes = [
       },
     ],
   },
-  { path: "*", element: <Navigate to="/" replace /> },
+  { path: "*", element: <NotFoundPage /> },
 ];

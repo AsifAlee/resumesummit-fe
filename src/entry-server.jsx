@@ -4,7 +4,7 @@ import { createStaticHandler, createStaticRouter, StaticRouterProvider } from "r
 import { App } from "./app";
 import { routes } from "./router";
 
-export { PUBLIC_PAGES, SITE_NAME } from "./lib/seo";
+export { ADSENSE_CLIENT, PUBLIC_PAGES, SITE_NAME } from "./lib/seo";
 
 /** The HTML of one page, for scripts/prerender.mjs. */
 export async function render(path) {

@@ -14,7 +14,8 @@ const previewPages = {
       const { pathname } = new URL(req.url, "http://localhost");
       if (pathname !== "/" && !path.extname(pathname)) {
         const page = path.join(pathname, "index.html");
-        req.url = fs.existsSync(path.join(dist, page)) ? page : "/app.html";
+        const isApp = /^\/(resumes(\/|$)|reset-password\/?$)/.test(pathname);
+        req.url = fs.existsSync(path.join(dist, page)) ? page : isApp ? "/app.html" : "/404.html";
       }
       next();
     });

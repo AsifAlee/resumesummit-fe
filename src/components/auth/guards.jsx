@@ -32,7 +32,15 @@ function LoadFailed({ error, onRetry }) {
 export function postAuthPath() {
   if (typeof window === "undefined") return "/resumes";
   const next = new URLSearchParams(window.location.search).get("next");
-  return next && next.startsWith("/") && !next.startsWith("//") ? next : "/resumes";
+  if (!next?.startsWith("/")) return "/resumes";
+  try {
+    // Read it the way the browser does: "/\other.com" also means another site.
+    const { origin, pathname, search, hash } = new URL(next, window.location.origin);
+    if (origin === window.location.origin && !pathname.startsWith("//")) return pathname + search + hash;
+  } catch {
+    // Not an address at all.
+  }
+  return "/resumes";
 }
 
 /** Screens that need a signed-in user or a guest. Sends everyone else to /sign-in. */

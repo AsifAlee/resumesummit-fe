@@ -2,7 +2,7 @@ import "./fonts";
 import "./globals.css";
 
 import { createRoot, hydrateRoot } from "react-dom/client";
-import { createBrowserRouter, RouterProvider } from "react-router";
+import { createBrowserRouter, matchRoutes, RouterProvider } from "react-router";
 
 import { App } from "./app";
 import { routes } from "./router";
@@ -22,12 +22,26 @@ window.addEventListener("vite:preloadError", (event) => {
 });
 
 const root = document.getElementById("root");
+// Public pages arrive with their HTML already in place (scripts/prerender.mjs).
+const prerendered = root.hasChildNodes();
+
+if (prerendered) {
+  // Have the page's code ready first, so React picks up the HTML that's there
+  // instead of showing a spinner over it.
+  await Promise.all(
+    (matchRoutes(routes, window.location) ?? []).map(async ({ route }) => {
+      if (!route.lazy) return;
+      Object.assign(route, await route.lazy());
+      delete route.lazy;
+    })
+  );
+}
+
 const app = (
   <App>
     <RouterProvider router={createBrowserRouter(routes)} />
   </App>
 );
 
-// The home page arrives with its HTML already in place (scripts/prerender.mjs).
-if (root.hasChildNodes() && window.location.pathname === "/") hydrateRoot(root, app);
+if (prerendered) hydrateRoot(root, app);
 else createRoot(root).render(app);

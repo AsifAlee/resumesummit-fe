@@ -29,6 +29,7 @@ Only variables starting with `VITE_` reach the browser.
 - `src/main.jsx`: starts the app in the browser. `src/entry-server.jsx` renders it during the build.
 - `src/router.jsx`: every page and its address.
 - `src/pages/`: one folder per page; layouts hold the shared parts of a group of pages.
+- `src/content/`: the guides. `guides.js` lists them; each one's text is in `guides/<slug>.jsx`.
 - `src/components/`: shared components. `resume/templates.jsx` has the resume templates.
 - `src/context/`: sign-in, saved resumes and editor state.
 - `src/lib/`: helpers, constants, form schemas and the API client.
@@ -37,10 +38,14 @@ Only variables starting with `VITE_` reach the browser.
 
 ## Search engines
 
-`npm run build` also runs `scripts/prerender.mjs`, which puts the home page's content into its HTML and writes the search tags, `robots.txt` and `sitemap.xml`. Titles and descriptions are in `src/lib/seo.js`. The picture shown when a link is shared is `public/og-image.png`.
+`npm run build` also runs `scripts/prerender.mjs`, which puts each public page's content into its HTML and writes the search tags, `robots.txt` and `sitemap.xml`. Titles and descriptions are in `src/lib/seo.js`. The picture shown when a link is shared is `public/og-image.png`.
 
 Canonical links, link previews and the sitemap need the site's address. On Vercel it's found automatically. Anywhere else, or to choose a different domain, set `SITE_URL` (for example `https://example.com`) when building.
 
+## Ads
+
+Only pages marked `ads: true` in `src/lib/seo.js` load the AdSense script: the home page and the guides. AdSense rejects sites that show ads on forms, navigation, the app or error pages, so don't add the script to `index.html`. Going from an ad page to sign-in or the app loads a fresh document without the script (`src/lib/ads.js`). `public/ads.txt` names the AdSense account.
+
 ## Deploying
 
-Build with `npm run build`, not `vite build`, or the search pages are left out. Public pages have their own HTML file. Every other address must be answered with `app.html`, or opening a link like `/resumes` directly gives a 404. `vercel.json` does this on Vercel.
+Build with `npm run build`, not `vite build`, or the search pages are left out. Public pages have their own HTML file. `/reset-password`, `/resumes` and everything below `/resumes` must be answered with `app.html`, or opening such a link directly gives a 404. `vercel.json` does this on Vercel. Any other new private page needs a line there too. Vercel answers any other address with `404.html`.

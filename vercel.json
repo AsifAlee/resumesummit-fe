@@ -1,3 +1,6 @@
 {
-  "rewrites": [{ "source": "/((?!assets/).*)", "destination": "/app.html" }]
+  "rewrites": [
+    { "source": "/resumes/:path*", "destination": "/app.html" },
+    { "source": "/reset-password", "destination": "/app.html" }
+  ]
 }

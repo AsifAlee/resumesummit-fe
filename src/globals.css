@@ -316,6 +316,114 @@
   font-weight: 600;
 }
 
+/* ---------- Guides and other pages of text ---------- */
+.article-body {
+  font-size: 1.125rem;
+  line-height: 1.7;
+
+  & > * + * {
+    margin-top: 1.15em;
+  }
+  & > h2 {
+    font-family: var(--font-barlow-condensed);
+    font-weight: 600;
+    font-size: 2rem;
+    line-height: 1.1;
+    margin-top: 1.6em;
+    text-wrap: balance;
+  }
+  & > h3 {
+    font-weight: 600;
+    font-size: 1.25rem;
+    line-height: 1.35;
+    margin-top: 1.7em;
+  }
+  & > h2 + *,
+  & > h3 + * {
+    margin-top: 0.6em;
+  }
+  & a {
+    color: var(--brand-pine);
+    font-weight: 500;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    overflow-wrap: anywhere;
+  }
+  & a:hover {
+    text-decoration: none;
+  }
+  & b,
+  & strong {
+    font-weight: 600;
+  }
+  & > ul,
+  & > ol {
+    padding-left: 1.4em;
+  }
+  & > ul {
+    list-style: disc;
+  }
+  & > ol {
+    list-style: decimal;
+  }
+  & > :is(ul, ol) > li + li {
+    margin-top: 0.5em;
+  }
+  & > blockquote {
+    border-left: 3px solid var(--surface-sign);
+    padding-left: 1.1em;
+  }
+  & > .table {
+    overflow-x: auto;
+  }
+  & table {
+    width: 100%;
+    min-width: 520px;
+    border-collapse: collapse;
+    font-size: 1rem;
+    line-height: 1.5;
+  }
+  & :is(th, td) {
+    border-bottom: 1px solid var(--border-line);
+    padding: 0.7em 1em 0.7em 0;
+    text-align: left;
+    vertical-align: top;
+  }
+  & th {
+    font-weight: 600;
+  }
+  & figcaption {
+    margin-top: 0.7em;
+    font-size: 1rem;
+    line-height: 1.5;
+    color: var(--text-muted);
+  }
+  & .rewrite {
+    border-block: 1px solid var(--border-line);
+    padding-block: 0.9em;
+
+    & p + p {
+      margin-top: 0.5em;
+    }
+    & b {
+      display: block;
+      font-size: 0.9375rem;
+      line-height: 1.4;
+      color: var(--text-muted);
+    }
+    & mark {
+      background: var(--surface-marker);
+      color: inherit;
+      padding: 0.1em 0.2em;
+      box-decoration-break: clone;
+    }
+    & .why {
+      font-size: 1rem;
+      color: var(--text-muted);
+    }
+  }
+}
+
 /* ---------- Print: only the resume sheets, one per page ---------- */
 @media print {
   @page {

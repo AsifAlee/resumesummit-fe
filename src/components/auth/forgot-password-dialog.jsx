@@ -32,7 +32,8 @@ export function ForgotPasswordDialog({
     try {
       await requestPasswordReset(email);
       toast.success("Check your inbox", {
-        description: `If ${email} has an account, we’ve sent a link to reset the password.`,
+        description: `If ${email} has an account, we’ve sent a link to reset the password. It works for 30 minutes. Look in your spam folder if you can’t see it.`,
+        duration: 10_000,
       });
       onOpenChange(false);
     } catch (err) {

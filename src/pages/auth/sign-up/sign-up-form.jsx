@@ -1,6 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2 } from "lucide-react";
-import { useLocation, useNavigate } from "react-router";
+import { useNavigate } from "react-router";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 
@@ -12,23 +12,24 @@ import { TextField } from "@/components/form/field";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/context/auth-context";
 import { errorMessage } from "@/lib/api";
+import { readDraftName, saveDraftName } from "@/lib/draft-name";
 import { signUpSchema } from "@/lib/schemas";
 
-/** A name typed into the home page's demo arrives here as `state.name`. */
+/** Starts with the name typed into the home page's demo, if there is one. */
 export function SignUpForm() {
   const { signUp } = useAuth();
   const navigate = useNavigate();
-  const { state } = useLocation();
 
   const form = useForm({
     resolver: zodResolver(signUpSchema),
-    defaultValues: { name: state?.name ?? "", email: "", password: "", confirmPassword: "" },
+    defaultValues: { name: readDraftName(), email: "", password: "", confirmPassword: "" },
   });
   const { errors, isSubmitting } = form.formState;
 
   const onSubmit = form.handleSubmit(async ({ name, email, password }) => {
     try {
       const user = await signUp({ name, email, password });
+      saveDraftName("");
       toast.success(`Welcome to ResumeSummit, ${user.name.split(" ")[0]}`);
       navigate("/resumes", { replace: true });
     } catch (err) {
@@ -82,6 +83,12 @@ export function SignUpForm() {
           </Button>
           {/* <GoogleButton disabled={isSubmitting} /> */}
           <GuestButton disabled={isSubmitting} />
+          <p className="text-center text-sm text-muted-ink">
+            Read the{" "}
+            <a href="/terms" className="font-medium text-pine hover:underline">terms</a> and how we handle your
+            data in the{" "}
+            <a href="/privacy" className="font-medium text-pine hover:underline">privacy policy</a>.
+          </p>
         </div>
       </form>
     </AuthFrame>

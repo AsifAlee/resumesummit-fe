@@ -131,16 +131,24 @@ export function AuthProvider({ children }) {
   /** The server no longer accepts our token: ask for the password again. */
   const expireSession = React.useCallback(() => persist(null), [persist]);
 
-  const requestPasswordReset = React.useCallback(async () => {
-    // TODO: no reset endpoint on the backend yet.
-    throw new ApiError("Password reset isn’t available yet.", 501);
-  }, []);
+  /** Emails a reset link. The server doesn't say whether the address has an account. */
+  const requestPasswordReset = React.useCallback(
+    (email) => api("/auth/forgot-password", { body: { email } }),
+    []
+  );
+
+  /** Sets a new password with the token from the emailed link, and signs in. */
+  const resetPassword = React.useCallback(
+    async ({ token: resetToken, password }) =>
+      startSession(await api("/auth/reset-password", { body: { token: resetToken, password } })),
+    [startSession]
+  );
 
   // `token` is the JWT for authenticated API calls (null for a guest); `ready` stays false until
   // the saved session has been read from the browser.
   const value = React.useMemo(
-    () => ({ user, token, ready, signIn, signUp, continueAsGuest, signInWithGoogle, signOut, expireSession, requestPasswordReset }),
-    [user, token, ready, signIn, signUp, continueAsGuest, signInWithGoogle, signOut, expireSession, requestPasswordReset]
+    () => ({ user, token, ready, signIn, signUp, continueAsGuest, signInWithGoogle, signOut, expireSession, requestPasswordReset, resetPassword }),
+    [user, token, ready, signIn, signUp, continueAsGuest, signInWithGoogle, signOut, expireSession, requestPasswordReset, resetPassword]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

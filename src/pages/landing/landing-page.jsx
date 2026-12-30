@@ -1,14 +1,16 @@
 import * as React from "react";
-import { Link, useNavigate } from "react-router";
+import { Link } from "react-router";
 
-import { Logo } from "@/components/brand/logo";
 import { Ridge } from "@/components/brand/summit";
+import { GuideList } from "@/components/content/guide-list";
 import { TextField } from "@/components/form/field";
+import { GuestLink, SiteFooter, SiteHeader, useStartLink } from "@/components/layout/site-chrome";
 import { ScaledSheet } from "@/components/resume/resume-sheet";
 import { buttonVariants } from "@/components/ui/button";
-import { useAuth } from "@/context/auth-context";
 import { EditorProvider, useEditor } from "@/context/editor-context";
-import { ACCENTS, CONTACT, TEMPLATES } from "@/lib/constants";
+import { GUIDES } from "@/content/guides";
+import { ACCENTS, TEMPLATES } from "@/lib/constants";
+import { saveDraftName } from "@/lib/draft-name";
 import { SAMPLE_DATA } from "@/lib/sample";
 import { usePageTitle } from "@/lib/use-page-title";
 import { cn } from "@/lib/utils";
@@ -59,18 +61,43 @@ const FEATURES = [
   },
 ];
 
+const HOME_GUIDES = ["how-to-write-a-resume", "resume-bullet-points", "ats-friendly-resume", "resume-with-no-experience"];
+
+const QUESTIONS = [
+  {
+    q: "Is it really free?",
+    a: "Yes. Every template and both file types are free, and there is no paid plan. Ads on this page and on the guides pay for the site. There are none in the editor, and nothing is added to your resume.",
+  },
+  {
+    q: "Do I need an account?",
+    a: "No. Continue as a guest and your resumes are kept in the browser you’re using. An account saves them online, so you can open them on another device. If you make one later, the resumes you made as a guest move into it.",
+  },
+  {
+    q: "Should I download a PDF or a Word file?",
+    a: "Send the PDF unless the employer asks for Word. The PDF keeps the template exactly as you see it. The Word file is a simpler, single-column version of the same details, meant for editing or for recruiters who ask for one.",
+  },
+  {
+    q: "Which template should I choose?",
+    a: "For online applications, start with Plain or Standard: one column, standard headings and no sidebar. Column fits the most on a page. Portrait, Cameo and Spotlight have room for a photo, which some countries expect and others advise against.",
+  },
+  {
+    q: "Will it write my resume for me?",
+    a: "No. The words are yours. The form asks for one section at a time and shows where each line lands on the page, and the guides explain what to put in each section, with examples.",
+  },
+  {
+    q: "Can I keep more than one version?",
+    a: "Yes. You can keep several resumes side by side, for example one for each kind of job you apply for, and give each its own template.",
+  },
+];
+
 /** The public home page. Signed-in visitors get a link back to their resumes. */
 export default function LandingPage() {
   usePageTitle(null);
-  const { user, ready } = useAuth();
-  const signedIn = ready && !!user;
-  const cta = signedIn
-    ? { to: "/resumes", label: "Go to my resumes" }
-    : { to: "/sign-up", label: "Create your resume" };
+  const cta = useStartLink();
 
   return (
     <div className="flex min-h-dvh flex-col bg-paper text-ink">
-      <SiteHeader signedIn={signedIn} cta={cta} />
+      <SiteHeader home />
       <main className="flex-1">
         <EditorProvider initialFocused={ACHIEVEMENT_KEY}>
           <Hero cta={cta} />
@@ -78,80 +105,12 @@ export default function LandingPage() {
         <HowItWorks />
         <TemplateGallery cta={cta} />
         <Features />
+        <GuidesTeaser />
+        <Questions />
         <ClosingCta cta={cta} />
       </main>
       <SiteFooter />
     </div>
-  );
-}
-
-/**
- * A link to a section of this page that glides there instead of jumping. The
- * section's scroll-margin keeps it clear of the sticky header. Visitors who ask
- * for less motion get the ordinary jump.
- */
-function SectionLink({ to, className, children }) {
-  const navigate = useNavigate();
-  const onClick = (e) => {
-    const target = document.getElementById(to);
-    if (!target || e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
-    e.preventDefault();
-    const smooth = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    target.scrollIntoView({ behavior: smooth ? "smooth" : "auto", block: "start" });
-    // Keep the address shareable (…/#templates) without the router jumping there itself.
-    navigate({ hash: to }, { replace: true, preventScrollReset: true });
-    // Keyboard and screen-reader users continue from the section they chose.
-    if (!target.hasAttribute("tabindex")) target.setAttribute("tabindex", "-1");
-    target.focus({ preventScroll: true });
-  };
-  return (
-    <a href={`#${to}`} onClick={onClick} className={className}>
-      {children}
-    </a>
-  );
-}
-
-/** Start without an account. Shown only to visitors who aren't signed in or a guest yet. */
-function GuestLink({ className }) {
-  const { user, continueAsGuest } = useAuth();
-  const navigate = useNavigate();
-  if (user) return null;
-  return (
-    <button
-      type="button"
-      onClick={() => {
-        continueAsGuest();
-        navigate("/resumes");
-      }}
-      className={cn(
-        "rounded-sm font-medium underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50",
-        className
-      )}
-    >
-      Continue as guest
-    </button>
-  );
-}
-
-function SiteHeader({ signedIn, cta }) {
-  const link = "rounded-sm underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50";
-  return (
-    <header className="sticky top-0 z-30 bg-sky">
-      <div className="mx-auto flex h-[72px] max-w-[1280px] items-center justify-between gap-6 px-5 sm:px-8">
-        <Logo href="/" />
-        <div className="flex items-center gap-7 text-base font-medium">
-          <nav aria-label="Page sections" className="hidden items-center gap-7 lg:flex">
-            <SectionLink to="how-it-works" className={link}>How it works</SectionLink>
-            <SectionLink to="templates" className={link}>Templates</SectionLink>
-            <SectionLink to="features" className={link}>Features</SectionLink>
-          </nav>
-          <GuestLink className="max-sm:hidden" />
-          <Link to={signedIn ? cta.to : "/sign-in"} className={buttonVariants({ size: "md", className: "text-base" })}>
-            {signedIn ? "My resumes" : "Sign in"}
-          </Link>
-        </div>
-      </div>
-    </header>
   );
 }
 
@@ -229,7 +188,7 @@ function Hero({ cta }) {
             <div className="mt-1 flex flex-wrap items-center gap-x-5 gap-y-3">
               <Link
                 to={cta.to}
-                state={{ name: draft.name.trim() }}
+                onClick={() => saveDraftName(draft.name.trim())}
                 className={buttonVariants({ variant: "sign", className: "w-fit pl-6" })}
               >
                 {cta.label}
@@ -354,6 +313,42 @@ function Features() {
   );
 }
 
+function GuidesTeaser() {
+  return (
+    <section id="guides" className="scroll-mt-[72px] bg-mist px-5 py-20 sm:px-8 lg:py-28">
+      <div className="mx-auto max-w-[1280px]">
+        <h2 className="section-title max-w-[10em]">Not sure what to write?</h2>
+        <p className="mt-5 max-w-[36em] text-lg leading-relaxed">
+          The form gives you the boxes. These guides cover what goes in them, with lines you can compare
+          against your own.
+        </p>
+        <GuideList guides={HOME_GUIDES.map((slug) => GUIDES.find((g) => g.slug === slug))} className="mt-10" />
+        <a href="/guides" className="mt-10 inline-block text-lg font-medium text-pine underline underline-offset-4 hover:no-underline">
+          See all {GUIDES.length} guides
+        </a>
+      </div>
+    </section>
+  );
+}
+
+function Questions() {
+  return (
+    <section id="questions" className="scroll-mt-[72px] px-5 py-20 sm:px-8 lg:py-28">
+      <div className="mx-auto grid max-w-[1280px] gap-x-16 gap-y-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,8fr)]">
+        <h2 className="section-title max-w-[8em]">Questions people ask first</h2>
+        <dl className="flex flex-col gap-8">
+          {QUESTIONS.map(({ q, a }) => (
+            <div key={q}>
+              <dt className="text-xl leading-snug font-semibold">{q}</dt>
+              <dd className="mt-1.5 max-w-[40em] text-[17px] leading-relaxed text-muted-ink">{a}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+    </section>
+  );
+}
+
 function ClosingCta({ cta }) {
   return (
     <section className="relative overflow-hidden bg-sky px-5 pt-20 pb-52 sm:px-8 lg:pt-28 lg:pb-80">
@@ -366,36 +361,5 @@ function ClosingCta({ cta }) {
         </Link>
       </div>
     </section>
-  );
-}
-
-function SiteFooter() {
-  const link = "rounded-sm font-medium underline underline-offset-4 outline-none hover:no-underline focus-visible:ring-3 focus-visible:ring-white/60";
-  return (
-    <footer className="bg-pine text-on-pine">
-      <div className="mx-auto flex max-w-[1280px] flex-col items-start justify-between gap-4 px-5 py-8 text-[15px] sm:flex-row sm:items-center sm:px-8">
-        <Logo href="/" className="[&_img]:brightness-0 [&_img]:invert" />
-        <div className="flex flex-col gap-1.5 sm:items-center">
-          <p className="text-white/85">Suggestions or questions? Get in touch.</p>
-          <p className="flex flex-wrap gap-x-5 gap-y-1.5">
-            <a href={`mailto:${CONTACT.email}`} className={link}>
-              {CONTACT.email}
-            </a>
-            <a
-              href={`https://wa.me/${CONTACT.whatsapp.replace(/\D/g, "")}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className={link}
-            >
-              WhatsApp {CONTACT.whatsapp}
-            </a>
-          </p>
-        </div>
-        {/* The HTML is made at build time, so the year can differ after New Year. */}
-        <p className="text-white/85">
-          © <span suppressHydrationWarning>{new Date().getFullYear()}</span> ResumeSummit
-        </p>
-      </div>
-    </footer>
   );
 }
