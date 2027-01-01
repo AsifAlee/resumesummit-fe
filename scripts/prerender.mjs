@@ -34,13 +34,32 @@ const meta = (key, name, content) => `<meta ${key}="${name}" content="${esc(cont
 const adScript = `<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ADSENSE_CLIENT}" crossorigin="anonymous"></script>`;
 const jsonLd = (data) => `<script type="application/ld+json">${JSON.stringify(data).replace(/</g, "\\u003c")}</script>`;
 
-function articleData(url, { heading, description, updated }) {
+/** Where the page sits in the site, shown above its title in search results. */
+function breadcrumbs(url, page) {
+  const trail = [["/", "Home"]];
+  if (page.parent) trail.push([page.parent, PUBLIC_PAGES[page.parent].name]);
+  trail.push([url, page.heading ?? page.name]);
+  return jsonLd({
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: trail.map(([path, name], i) => ({
+      "@type": "ListItem",
+      position: i + 1,
+      name,
+      item: `${site}${path}`,
+    })),
+  });
+}
+
+function articleData(url, { heading, description, published, updated }) {
   const publisher = { "@type": "Organization", name: SITE_NAME, url: `${site}/` };
   return jsonLd({
     "@context": "https://schema.org",
     "@type": "Article",
     headline: heading,
     description,
+    image: `${site}/og-image.png`,
+    datePublished: published,
     dateModified: updated,
     mainEntityOfPage: `${site}${url}`,
     author: publisher,
@@ -74,6 +93,14 @@ function replaceOnce(html, find, value) {
   return html.replace(find, () => value);
 }
 
+// The fonts at the top of every public page. Asking for them early means the
+// heading doesn't wait for the stylesheet, or change shape once it's drawn.
+const fontLinks = ["barlow-condensed-latin-700-normal", "barlow-latin-400-normal"].map((name) => {
+  const file = fs.readdirSync(path.join(dist, "assets")).find((f) => f.startsWith(name) && f.endsWith(".woff2"));
+  if (!file) throw new Error(`prerender: no font file for ${name}`);
+  return `<link rel="preload" href="/assets/${file}" as="font" type="font/woff2" crossorigin />`;
+});
+
 const template = fs.readFileSync(path.join(dist, "index.html"), "utf8");
 
 function publicPage(url, page, content) {
@@ -85,6 +112,7 @@ function publicPage(url, page, content) {
     meta("property", "og:description", description),
     meta("name", "twitter:card", "summary_large_image"),
   ];
+  if (!page.form) tags.unshift(...fontLinks);
   if (site) {
     tags.push(
       `<link rel="canonical" href="${site}${url}" />`,
@@ -96,6 +124,7 @@ function publicPage(url, page, content) {
     );
     if (url === "/") tags.push(structuredData());
     if (page.article) tags.push(articleData(url, page));
+    if (page.article || page.name) tags.push(breadcrumbs(url, page));
   }
   if (page.ads) tags.push(adScript);
   let html = replaceOnce(template, /<title>.*?<\/title>/s, `<title>${esc(title)}</title>`);
@@ -134,10 +163,14 @@ write("robots.txt", `User-agent: *\nAllow: /\n${site ? `\nSitemap: ${site}/sitem
 if (site) {
   const urls = Object.entries(PUBLIC_PAGES)
     .filter(([, page]) => !page.form)
-    .map(([url, { updated }]) => `  <url><loc>${site}${url}</loc>${updated ? `<lastmod>${updated}</lastmod>` : ""}</url>`);
+    .map(([url, { updated, images = [] }]) => {
+      const lastmod = updated ? `<lastmod>${updated}</lastmod>` : "";
+      const pictures = images.map((src) => `<image:image><image:loc>${site}${src}</image:loc></image:image>`).join("");
+      return `  <url><loc>${site}${url}</loc>${lastmod}${pictures}</url>`;
+    });
   write(
     "sitemap.xml",
-    `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join("\n")}\n</urlset>\n`
+    `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n${urls.join("\n")}\n</urlset>\n`
   );
 }
 console.log(`prerender: ${Object.keys(PUBLIC_PAGES).length} public pages written${site ? ` for ${site}` : ""}`);

@@ -17,6 +17,7 @@ const guideBodies = import.meta.glob("./content/guides/*.jsx");
 export const routes = [
   // The public home page.
   { path: "/", element: <LandingPage /> },
+  content("templates", () => import("@/pages/templates/page")),
   content("guides", () => import("@/pages/guides/page")),
   ...GUIDES.map(({ slug }) => content(`guides/${slug}`, guideBodies[`./content/guides/${slug}.jsx`])),
   content("about", () => import("@/pages/info/about")),

@@ -86,7 +86,8 @@ export default function Page() {
       <p>
         In the United States and Canada, a resume is a short summary and a CV is a full academic record. In the UK, Ireland,
         Pakistan, India, the Gulf and much of Europe, people often say CV and mean the short document. When an ad asks for a
-        “CV” for an ordinary job in those places, one or two pages is what they expect.
+        “CV” for an ordinary job in those places, one or two pages is what they expect.{" "}
+        <a href="/guides/cv-vs-resume">CV or resume</a> goes through it country by country.
       </p>
       <p>
         Next, look at <a href="/guides/resume-photo-and-personal-details">which personal details to include</a>, since

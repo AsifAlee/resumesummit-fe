@@ -1,4 +1,5 @@
 import { GUIDES } from "@/content/guides";
+import { TEMPLATES } from "@/lib/constants";
 
 /**
  * What search engines and link previews show for each public page. Used when
@@ -9,20 +10,32 @@ import { GUIDES } from "@/content/guides";
  *            purpose is their own content: never forms, lists of links, contact
  *            or legal pages, the app, or errors. Google rejects those.
  *   form     the page needs the browser, so it isn't prerendered or in the sitemap
- *   article  a guide, with `heading` and `updated`
+ *   article  a guide, with `heading`, `published` and `updated`
+ *   name     what the page is called in the breadcrumb search engines show
+ *   parent   the page above this one in that breadcrumb
+ *   images   pictures to list in the sitemap
  */
 export const SITE_NAME = "ResumeSummit";
 export const ADSENSE_CLIENT = "ca-pub-8883728396821130";
 
 export const PUBLIC_PAGES = {
   "/": {
-    title: "Free Resume Builder with PDF and Word Download | ResumeSummit",
+    title: "Free Resume Builder & CV Maker, PDF or Word | ResumeSummit",
     description:
-      "Build your resume online for free. Fill in a simple form, watch the page take shape, choose from 12 templates and download it as a PDF or Word file.",
+      "Build your resume or CV online for free, with no account needed. Fill in a simple form, choose from 12 templates and download it as a PDF or Word file.",
     ads: true,
   },
+  "/templates": {
+    title: "Free Resume Templates, PDF and Word | ResumeSummit",
+    name: "Resume templates",
+    description:
+      "12 free resume and CV templates to fill in online: simple, ATS-friendly, professional, two-column and with a photo. Download as a PDF or Word file.",
+    updated: "2027-01-02",
+    images: TEMPLATES.map((t) => `/templates/${t.id}.jpg`),
+  },
   "/guides": {
-    title: "Resume guides · ResumeSummit",
+    title: "Resume writing guides and examples · ResumeSummit",
+    name: "Resume guides",
     description:
       "Plain, practical guides to writing a resume: bullet points, summaries, skills, gaps, first jobs, screening software and more.",
   },
@@ -30,10 +43,12 @@ export const PUBLIC_PAGES = {
     GUIDES.map((g) => [
       `/guides/${g.slug}`,
       {
-        title: `${g.title} · ResumeSummit`,
+        title: `${g.searchTitle} · ResumeSummit`,
         heading: g.title,
         description: g.description,
+        published: g.published,
         updated: g.updated,
+        parent: "/guides",
         article: true,
         ads: true,
       },

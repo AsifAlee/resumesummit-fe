@@ -70,7 +70,7 @@ export function GuestLink({ className }) {
 
 const HOME_SECTIONS = [
   { id: "how-it-works", label: "How it works" },
-  { id: "templates", label: "Templates" },
+  { id: "templates", label: "Templates", page: "/templates" },
   { id: "features", label: "Features" },
 ];
 
@@ -87,7 +87,7 @@ export function SiteHeader({ home = false }) {
               home ? (
                 <SectionLink key={s.id} to={s.id} className={link}>{s.label}</SectionLink>
               ) : (
-                <a key={s.id} href={`/#${s.id}`} className={link}>{s.label}</a>
+                <a key={s.id} href={s.page ?? `/#${s.id}`} className={link}>{s.label}</a>
               )
             )}
             <a href="/guides" className={link}>Guides</a>
@@ -103,7 +103,8 @@ export function SiteHeader({ home = false }) {
 }
 
 const FOOTER_LINKS = [
-  { href: "/guides", label: "Guides" },
+  { href: "/templates", label: "Resume templates" },
+  { href: "/guides", label: "Resume guides" },
   { href: "/about", label: "About" },
   { href: "/contact", label: "Contact" },
   { href: "/privacy", label: "Privacy" },

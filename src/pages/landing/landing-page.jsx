@@ -81,6 +81,19 @@ const QUESTIONS = [
     a: "For online applications, start with Plain or Standard: one column, standard headings and no sidebar. Column fits the most on a page. Portrait, Cameo and Spotlight have room for a photo, which some countries expect and others advise against.",
   },
   {
+    q: "Can I use it to make a CV?",
+    a: (
+      <>
+        Yes. In the UK, Pakistan, India, the Gulf and much of Europe, a CV is the same one or two page document that
+        Americans call a resume, and every template works for both. The guide to{" "}
+        <a href="/guides/cv-vs-resume" className="font-medium text-pine underline underline-offset-3 hover:no-underline">
+          CVs and resumes
+        </a>{" "}
+        explains when they differ.
+      </>
+    ),
+  },
+  {
     q: "Will it write my resume for me?",
     a: "No. The words are yours. The form asks for one section at a time and shows where each line lands on the page, and the guides explain what to put in each section, with examples.",
   },
@@ -152,8 +165,9 @@ function Hero({ cta }) {
       <Ridge layer="back" />
       <div className="relative mx-auto grid max-w-[1280px] gap-x-14 px-5 pt-8 sm:px-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,480px)] lg:pt-12">
         <div className="relative z-10 lg:pb-28">
-          <h1 className="display-title">
-            Fill in the form. Watch the page take shape.
+          <h1>
+            <span className="mb-4 block text-lg font-semibold text-pine">Free resume and CV builder</span>{" "}
+            <span className="display-title block">Fill in the form. Watch the page take shape.</span>
           </h1>
           <p className="mt-6 max-w-[34em] text-lg leading-relaxed">
             ResumeSummit is a free resume builder. Try it here: what you type appears on the page, set in one
@@ -216,7 +230,7 @@ function HowItWorks() {
   return (
     <section id="how-it-works" className="scroll-mt-[72px] bg-pine px-5 pt-12 text-on-pine sm:px-8 lg:pt-16">
       <div className="mx-auto max-w-[1280px]">
-        <h2 className="section-title md:-mb-10 md:max-w-[8em]">Three steps to a finished page</h2>
+        <h2 className="section-title md:-mb-10 md:max-w-[8em]">Three steps to a finished resume</h2>
         <ol className="mt-10 grid md:mt-0 md:grid-cols-3">
           {STEPS.map((s, i) => (
             <li
@@ -242,7 +256,7 @@ function TemplateGallery({ cta }) {
     <section id="templates" className="scroll-mt-[72px] bg-mist px-5 py-20 sm:px-8 lg:py-28">
       <div className="mx-auto max-w-[1280px]">
         <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-6">
-          <h2 className="section-title max-w-[10em]">{TEMPLATES.length} templates for one set of details</h2>
+          <h2 className="section-title max-w-[10em]">{TEMPLATES.length} free resume templates for one set of details</h2>
           <div className="flex items-center gap-3">
             <span id="gallery-colour" className="text-base font-medium">Try a colour</span>
             <div role="radiogroup" aria-labelledby="gallery-colour" className="flex gap-1">
@@ -290,6 +304,9 @@ function TemplateGallery({ cta }) {
             </li>
           ))}
         </ul>
+        <a href="/templates" className="mt-10 inline-block text-lg font-medium text-pine underline underline-offset-4 hover:no-underline">
+          Compare the resume templates
+        </a>
       </div>
     </section>
   );

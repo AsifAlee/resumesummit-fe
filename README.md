@@ -40,6 +40,8 @@ Only variables starting with `VITE_` reach the browser.
 
 `npm run build` also runs `scripts/prerender.mjs`, which puts each public page's content into its HTML and writes the search tags, `robots.txt` and `sitemap.xml`. Titles and descriptions are in `src/lib/seo.js`. The picture shown when a link is shared is `public/og-image.png`.
 
+The words on `/templates` are in `src/content/templates.js`. Its pictures are made by `node scripts/template-images.mjs`; run that again after changing a template.
+
 Canonical links, link previews and the sitemap need the site's address. On Vercel it's found automatically. Anywhere else, or to choose a different domain, set `SITE_URL` (for example `https://example.com`) when building.
 
 ## Ads
